@@ -6,6 +6,7 @@ name: Android aplikace
 on:
   push:
     branches: [main]
+    paths-ignore: ['apps/**', '.github/workflows/android-hry.yml']
   workflow_dispatch:
 
 permissions:

@@ -9,3 +9,4 @@ desktop/dist/
 desktop/hra/
 dist/
 cg/plochy/
+!apps/*/www/

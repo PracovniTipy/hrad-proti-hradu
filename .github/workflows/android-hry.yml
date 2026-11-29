@@ -1,0 +1,97 @@
+# Android aplikace dalších her BrosWars (Castle Dimension, Castle Stack, Kartlot).
+# Hry jsou ve složce apps/<hra>/www. Výsledné .aab (pro Google Play) a .apk jsou v Releases.
+name: Android – další hry
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**', '.github/workflows/android-hry.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-hry
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [castledimension, castlestack, kartlot]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Capacitor projekt
+        run: |
+          A=apps/${{ matrix.app }}
+          P=$RUNNER_TEMP/proj; mkdir -p $P; cd $P
+          python3 - "$GITHUB_WORKSPACE/$A/app.json" <<'PY'
+          import json, sys
+          c = json.load(open(sys.argv[1]))
+          json.dump({"name": c["appId"].split('.')[-1], "version": "1.0.0", "private": True,
+                     "dependencies": {"@capacitor/core": "^8.0.0", "@capacitor/android": "^8.0.0"},
+                     "devDependencies": {"@capacitor/cli": "^8.0.0"}}, open('package.json', 'w'))
+          json.dump({"appId": c["appId"], "appName": c["appName"], "webDir": "www", "backgroundColor": c["bg"],
+                     "android": {"allowMixedContent": False, "adjustMarginsForEdgeToEdge": "disable"},
+                     "plugins": {"SystemBars": {"insetsHandling": "disable"}}}, open('capacitor.config.json', 'w'))
+          print('BG=' + c["bg"])
+          open(__import__('os').environ['GITHUB_ENV'], 'a').write('APP_BG=' + c["bg"] + '\nAPP_NAME=' + c["appName"].replace(' ', '') + '\n')
+          PY
+          cp -r $GITHUB_WORKSPACE/$A/www $P/www
+          cp -r $GITHUB_WORKSPACE/$A/assets $P/assets
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx --yes @capacitor/assets@3 generate --android --assetPath assets --iconBackgroundColor "$APP_BG" --iconBackgroundColorDark "$APP_BG" --splashBackgroundColor "$APP_BG" --splashBackgroundColorDark "$APP_BG"
+          npx cap sync android
+
+      - name: Klíč pro podpis
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "KS_PATH=$RUNNER_TEMP/upload.jks" >> $GITHUB_ENV
+            echo "KS_PASS=$(printf '%s' "$KS_PW" | tr -d '\r\n\t ')" >> $GITHUB_ENV
+          else
+            echo "KS_PATH=$GITHUB_WORKSPACE/android-klic/testovaci.keystore" >> $GITHUB_ENV
+            echo "KS_PASS=hradtest" >> $GITHUB_ENV
+          fi
+
+      - name: Orientace, celá obrazovka, verze a podpis
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: python3 apps/patch.py "$RUNNER_TEMP/proj" "apps/${{ matrix.app }}/app.json"
+
+      - name: Sestavit APK a AAB
+        run: |
+          cd $RUNNER_TEMP/proj/android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk $GITHUB_WORKSPACE/$APP_NAME.apk
+          cp app/build/outputs/bundle/release/app-release.aab $GITHUB_WORKSPACE/$APP_NAME.aab
+
+      - name: Zveřejnit ke stažení
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ matrix.app }}-android-${{ github.run_number }}
+          name: ${{ env.APP_NAME }} – Android ${{ github.run_number }}
+          body: |
+            ${{ env.APP_NAME }} pro Android. Na telefonu stáhni **.apk**; soubor **.aab** je pro Google Play.
+          files: |
+            ${{ env.APP_NAME }}.apk
+            ${{ env.APP_NAME }}.aab
+          make_latest: false
