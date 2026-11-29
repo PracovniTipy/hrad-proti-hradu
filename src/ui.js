@@ -7,7 +7,7 @@
 const UI = (() => {
   const $ = s => document.querySelector(s);
   let screen = 'home';
-  let tabState = { map: null, coll: 'soldiers', collTier: 0, shop: 'gems', lb: 'week', quest: 'daily' };
+  let tabState = { map: null, coll: 'soldiers', collTier: 0, shop: 'chests', lb: 'week', quest: 'daily' };
 
   function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
   function icon(r) {
@@ -19,17 +19,17 @@ const UI = (() => {
     if (r.cards) parts.push('🃏 ' + r.cards);
     if (r.bp) parts.push('🎖️ ' + r.bp);
     if (r.hero) parts.push((HEROES.find(h => h.id === r.hero) || {}).icon + ' ' + N(HEROES.find(h => h.id === r.hero)));
-    if (r.skin) { const [s, t] = r.skin.split(':'); parts.push('🎨 ' + N(SKIN_SETS.find(x => x.id === s)) + ' ' + N(TIERS[+t])); }
+    if (r.skin) { const [s, tt, kd] = r.skin.split(':'); parts.push('🎨 ' + N(SKIN_SETS.find(x => x.id === s)) + ' · ' + unitName(kd || 'melee', +tt)); }
     if (r.wall) parts.push('🏰 ' + N(WALL_SKINS.find(x => x.id === r.wall)));
     if (r.fx) parts.push('✨ ' + N(MERGE_FX.find(x => x.id === r.fx)));
     if (r.frame) parts.push('🖼️ ' + N(FRAMES.find(x => x.id === r.frame)));
     return parts.join(' · ');
   }
-  function soldierImg(tier, set, size = 72) {
-    const c = Art.soldier(tier, set, size * 2); return '<img class="sp" src="' + c.toDataURL() + '" width="' + size + '" height="' + size + '" alt="">';
+  function soldierImg(tier, set, size = 72, kind = 'melee') {
+    const c = Art.soldier(tier, set, size * 2, kind); return '<img class="sp" src="' + c.toDataURL() + '" width="' + size + '" height="' + size + '" alt="">';
   }
   const imgCache = {};
-  function sImg(tier, set, size) { const k = tier + set + size; return imgCache[k] || (imgCache[k] = soldierImg(tier, set, size)); }
+  function sImg(tier, set, size, kind = 'melee') { const k = tier + set + size + kind; return imgCache[k] || (imgCache[k] = soldierImg(tier, set, size, kind)); }
 
   /* ---------- horní lišta ---------- */
   function hud() {
@@ -183,13 +183,14 @@ const UI = (() => {
       const tab = tabState.coll;
       let body = '';
       if (tab === 'soldiers') {
-        const t = tabState.collTier;
-        body = `<div class="tiers">${TIERS.map((T, i) => `<button class="${i === t ? 'on' : ''} ${i + 1 > S.stats.maxTier ? 'dim' : ''}" data-act="collTier" data-arg="${i}">${sImg(i, S.skins[i].eq, 44)}<b>${i + 1}</b></button>`).join('')}</div>
-          <h3 class="ctitle">${N(TIERS[t])} <small>${S.skins[t].own.length}/${SKIN_SETS.length}</small></h3>
+        const t0 = tabState.collTier, kd = tabState.collKind || 'melee', st = skinOf(kd, t0);
+        body = `<div class="kinds"><button class="${kd === 'melee' ? 'on' : ''}" data-act="collKind" data-arg="melee">⚔️ ${L('Mečovníci', 'Swordsmen')}</button><button class="${kd === 'ranged' ? 'on' : ''}" data-act="collKind" data-arg="ranged">🏹 ${L('Lučištníci', 'Archers')}</button></div>
+          <div class="tiers">${TIERS.map((T, i) => `<button class="${i === t0 ? 'on' : ''}" data-act="collTier" data-arg="${i}">${sImg(i, eqSkin(kd, i), 44, kd)}<b>${i + 1}</b></button>`).join('')}</div>
+          <h3 class="ctitle">${unitName(kd, t0)} <small>${st.own.length}/${SKIN_SETS.length}</small></h3>
           <div class="grid5">${SKIN_SETS.map(s => {
-            const own = S.skins[t].own.includes(s.id), eq = S.skins[t].eq === s.id;
-            return `<div class="card skin ${own ? '' : 'lock'} ${eq ? 'eq' : ''}" style="--r:${RARITY[s.rar].c}">${sImg(t, s.id, 88)}<h4>${N(s)}</h4><small class="rar">${N(RARITY[s.rar])}</small>
-              ${own ? (eq ? `<span class="tag">✔</span>` : `<button class="btn sm" data-act="skinEq" data-arg="${t}:${s.id}">${L('Použít', 'Equip')}</button>`) : `<button class="btn sm gem" data-act="skinBuy" data-arg="${t}:${s.id}">💎 ${skinPrice(s)}</button>`}</div>`;
+            const own = st.own.includes(s.id), eq = st.eq === s.id;
+            return `<div class="card skin ${own ? '' : 'lock'} ${eq ? 'eq' : ''}" style="--r:${RARITY[s.rar].c}">${sImg(t0, s.id, 88, kd)}<h4>${N(s)}</h4><small class="rar">${N(RARITY[s.rar])}</small>
+              ${own ? (eq ? `<span class="tag">✔</span>` : `<button class="btn sm" data-act="skinEq" data-arg="${kd}:${t0}:${s.id}">${L('Použít', 'Equip')}</button>`) : `<button class="btn sm gem" data-act="skinBuy" data-arg="${kd}:${t0}:${s.id}">💎 ${skinPrice(s)}</button>`}</div>`;
           }).join('')}</div>${collectionBonus()}`;
       } else if (tab === 'walls') {
         body = `<div class="grid5">${WALL_SKINS.map(s => cosm('walls', s, `<div class="wallprev" style="--a:${s.a};--b:${s.b}"></div>`)).join('')}</div>`;
@@ -204,26 +205,24 @@ const UI = (() => {
     },
 
     shop(tab) {
-      if (tab) tabState.shop = tab;
-      const deal = Deal.get();
+      if (tab === 'gems' || tab === 'gold' || tab === 'chests') tabState.shop = tab;
+      const cur = ['chests', 'gems', 'gold'].includes(tabState.shop) ? tabState.shop : 'chests';
       const iap = Portal.iapAvailable();
-      const dItem = deal.item;
-      return topbar() + `<div class="panel shop">
-        <div class="deals">
-          <div class="card deal"><h3>⏰ ${L('Nabídka dne', 'Deal of the Day')}</h3><div class="dico">${dItem.chest ? '<img src="' + Art.chest(dItem.chest, 110).toDataURL() + '" width="90" alt="">' : dItem.cards ? '🃏' : '🪙'}</div><p>${N(dItem)}</p>
-            <button class="btn gem" ${deal.bought ? 'disabled' : 'data-act="buyDeal"'}>${deal.bought ? L('Koupeno', 'Bought') : '💎 ' + dItem.gems}</button></div>
-          ${!S.starter ? `<div class="card deal hot"><h3>🎁 ${L('Startovní balíček', 'Starter Pack')}</h3><p>💎 300 · 🪙 5 000 · ${N(CHESTS.gold)} · 🪓 Ragnar</p><button class="btn ok" ${iap ? 'data-act="iap" data-arg="starter"' : 'disabled'}>${iap ? STARTER_PACK.price : L('V aplikaci', 'In app')}</button></div>` : ''}
-          ${!S.noAds ? `<div class="card deal"><h3>🚫 ${L('Bez reklam', 'No Ads')}</h3><p>${L('Žádné reklamy mezi úrovněmi. Odměny za reklamu zůstanou.', 'No ads between levels. Reward ads stay optional.')}</p><button class="btn ok" ${iap ? 'data-act="iap" data-arg="no_ads"' : 'disabled'}>${iap ? NO_ADS.price : L('V aplikaci', 'In app')}</button></div>` : ''}
-        </div>
-        <h3 class="ctitle">🎁 ${L('Truhly', 'Chests')}</h3>
-        <div class="grid4">${[['wood', 0, true], ['silver', 90], ['gold', 260], ['legend', 680]].map(([c, price, ad]) => `<div class="card chestc" style="--r:${CHESTS[c].col}"><img src="${Art.chest(c, 120).toDataURL()}" width="96" alt=""><h4>${N(CHESTS[c])}</h4>
-          ${ad ? `<button class="btn ad" data-act="adChest">▶ ${L('Zdarma', 'Free')}</button>` : `<button class="btn gem" data-act="buyChest" data-arg="${c}:${price}">💎 ${price}</button>`}</div>`).join('')}</div>
-        <h3 class="ctitle" id="shop-gems">💎 ${L('Gemy', 'Gems')}</h3>
-        <div class="grid5">${SHOP_GEMS.map(p => `<div class="card gemc ${p.best ? 'best' : ''}"><div class="gico">💎</div><h4>${fmt(p.gems)}</h4>${p.bonus ? `<small class="bonus">+${p.bonus} %</small>` : ''}<button class="btn ok" ${iap ? `data-act="iap" data-arg="${p.id}"` : 'disabled'}>${iap ? p.price : L('V aplikaci', 'In app')}</button></div>`).join('')}
-          <div class="card gemc"><div class="gico">📺</div><h4>💎 15</h4><button class="btn ad" data-act="adGems">▶ ${L('Reklama', 'Watch')}</button></div></div>
-        <h3 class="ctitle" id="shop-gold">🪙 ${L('Zlato', 'Gold')}</h3>
-        <div class="grid4">${SHOP_GOLD.map((p, i) => `<div class="card gemc"><div class="gico">🪙</div><h4>${fmt(p.gold)}</h4><button class="btn gem" data-act="buyGold" data-arg="${i}">💎 ${p.gems}</button></div>`).join('')}</div>
-        ${!iap ? `<p class="note">${L('Nákupy za skutečné peníze jsou dostupné v aplikaci pro Android.', 'Real-money purchases are available in the Android app.')}</p>` : ''}
+      const tabs = [['chests', '🎁', L('Truhly', 'Chests')], ['gems', '💎', L('Gemy', 'Gems')], ['gold', '🪙', L('Zlato', 'Gold')]];
+      let items = '';
+      if (cur === 'chests') items = [['wood', 0], ['silver', 90], ['gold', 260], ['legend', 680]].map(([c, price]) => `
+        <div class="card shopc"><img src="${Art.chest(c, 160).toDataURL()}" width="130" height="130" alt=""><h3>${N(CHESTS[c])}</h3>
+          ${price ? `<button class="btn gem big" data-act="buyChest" data-arg="${c}:${price}">💎 ${price}</button>` : `<button class="btn ad big" data-act="adChest">▶ ${L('Zdarma', 'Free')}</button>`}</div>`).join('');
+      if (cur === 'gems') items = SHOP_GEMS.slice(0, 4).map(p => `
+        <div class="card shopc"><div class="sico">💎</div><h3>${fmt(p.gems)}</h3>
+          <button class="btn ok big" ${iap ? `data-act="iap" data-arg="${p.id}"` : 'disabled'}>${iap ? p.price : L('V aplikaci', 'In app')}</button></div>`).join('') + `
+        <div class="card shopc"><div class="sico">📺</div><h3>💎 15</h3><button class="btn ad big" data-act="adGems">▶ ${L('Zdarma', 'Free')}</button></div>`;
+      if (cur === 'gold') items = SHOP_GOLD.map((p, i) => `
+        <div class="card shopc"><div class="sico">🪙</div><h3>${fmt(p.gold)}</h3><button class="btn gem big" data-act="buyGold" data-arg="${i}">💎 ${p.gems}</button></div>`).join('');
+      return topbar() + `<div class="panel shop2">
+        <div class="tabs center">${tabs.map(([id, ic, n]) => `<button class="${cur === id ? 'on' : ''}" data-go="shop:${id}">${ic} ${n}</button>`).join('')}</div>
+        <div class="shoprow">${items}</div>
+        ${cur === 'gems' && !iap ? `<p class="note">${L('Gemy za peníze jsou v aplikaci pro Android.', 'Gems for money are in the Android app.')}</p>` : ''}
       </div>` + nav('shop');
     }
   };
@@ -237,9 +236,8 @@ const UI = (() => {
       ${own ? (eq ? '<span class="tag">✔</span>' : `<button class="btn sm" data-act="cosEq" data-arg="${kind}:${s.id}">${L('Použít', 'Equip')}</button>`) : s.id === 'season1' ? `<small>🎖️ Pass 50</small>` : `<button class="btn sm gem" data-act="cosBuy" data-arg="${kind}:${s.id}">💎 ${cosmPrice(s)}</button>`}</div>`;
   }
   function collectionBonus() {
-    const full = SKIN_SETS.filter(s => TIERS.every((_, t) => S.skins[t].own.includes(s.id))).length;
-    const perTier = TIERS.filter((_, t) => S.skins[t].own.length === SKIN_SETS.length).length;
-    return `<p class="note">🏅 ${L('Kolekce', 'Collections')}: ${perTier}/${TIERS.length} ${L('vojáků kompletně', 'soldiers complete')} · ${L('každá kompletní kolekce = +100 💎', 'each completed collection = +100 💎')}</p>`;
+    const done = ['melee', 'ranged'].reduce((a, k) => a + TIERS.filter((_, t) => skinOf(k, t).own.length === SKIN_SETS.length).length, 0);
+    return `<p class="note">🏅 ${L('Kompletní kolekce', 'Complete collections')}: ${done}/${TIERS.length * 2} · ${L('každá = +100 💎', 'each = +100 💎')}</p>`;
   }
 
   /* ================= MODÁLNÍ OKNA ================= */
@@ -411,11 +409,12 @@ const UI = (() => {
     heroEq(id) { S.hero = id; save(); show('heroes'); },
     collTab(t) { tabState.coll = t; show('collection'); },
     collTier(t) { tabState.collTier = +t; show('collection'); },
-    skinEq(a) { const [t, s] = a.split(':'); S.skins[t].eq = s; save(); show('collection'); },
+    collKind(k) { tabState.collKind = k; show('collection'); },
+    skinEq(a) { const [k, t, s] = a.split(':'); skinOf(k, +t).eq = s; save(); show('collection'); },
     skinBuy(a) {
-      const [t, s] = a.split(':'); const set = SKIN_SETS.find(x => x.id === s);
+      const [k, t, s] = a.split(':'); const set = SKIN_SETS.find(x => x.id === s);
       if (!spendGems(skinPrice(set))) { noGems(); return; }
-      S.skins[t].own.push(s); S.skins[t].eq = s; checkCollections(); Audio2.play('rare'); save(); show('collection');
+      skinOf(k, +t).own.push(s); skinOf(k, +t).eq = s; checkCollections(); Audio2.play('rare'); save(); show('collection');
     },
     cosEq(a) { const [k, id] = a.split(':'); S[k].eq = id; save(); show('collection'); },
     cosBuy(a) {
@@ -478,7 +477,7 @@ const UI = (() => {
   function noGems() { Audio2.play('error'); toast(L('Nedostatek gemů', 'Not enough gems')); }
   function checkCollections() {
     S.collDone = S.collDone || [];
-    TIERS.forEach((_, t) => { if (S.skins[t].own.length === SKIN_SETS.length && !S.collDone.includes(t)) { S.collDone.push(t); addGems(100); toast('🏅 ' + L('Kolekce kompletní! +100 💎', 'Collection complete! +100 💎')); } });
+    for (const k of ['melee', 'ranged']) TIERS.forEach((_, t) => { const id = k + t; if (skinOf(k, t).own.length === SKIN_SETS.length && !S.collDone.includes(id)) { S.collDone.push(id); addGems(100); toast('🏅 ' + L('Kolekce kompletní! +100 💎', 'Collection complete! +100 💎')); } });
   }
 
   /* ================= BITVA ================= */
@@ -495,8 +494,8 @@ const UI = (() => {
         <button class="ib" id="bspeed" aria-label="speed">▶ ×1</button>
       </div>
       <div class="bt-bot">
-        <button class="buy" id="bbuyM"><img src="${Art.soldier(1, S.skins[1].eq, 120, 'melee').toDataURL()}" width="66" height="66" alt=""><span>${L('Mečovník', 'Swordsman')}</span><b class="bcost">🪙 10</b></button>
-        <button class="buy" id="bbuyR"><img src="${Art.soldier(1, S.skins[1].eq, 120, 'ranged').toDataURL()}" width="66" height="66" alt=""><span>${L('Lučištník', 'Archer')}</span><b class="bcost">🪙 10</b></button>
+        <button class="buy" id="bbuyM"><img src="${Art.soldier(1, eqSkin('melee', 1), 120, 'melee').toDataURL()}" width="66" height="66" alt=""><span>${L('Mečovník', 'Swordsman')}</span><b class="bcost">🪙 10</b></button>
+        <button class="buy" id="bbuyR"><img src="${Art.soldier(1, eqSkin('ranged', 1), 120, 'ranged').toDataURL()}" width="66" height="66" alt=""><span>${L('Lučištník', 'Archer')}</span><b class="bcost">🪙 10</b></button>
         <button class="merge" id="bmerge"><i>⚡</i><span>${L('Spojit vše', 'Merge all')}</span></button>
         <button class="autom" id="bauto" aria-pressed="false"><i>🔁</i><span>Auto</span></button>
         <div class="abils">${ABILITIES.map((a, i) => `<button class="ab" data-ab="${i}"><i>${a.icon}</i><span>${N(a)}</span><em></em></button>`).join('')}</div>

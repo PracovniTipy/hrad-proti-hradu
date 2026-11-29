@@ -38,11 +38,30 @@ function unitName(kind, tier) { return N((kind === 'melee' ? MELEE : RANGED)[tie
 
 /* Skiny: pro každý typ vojáka 5 variant (barvy brnění, pláště, chocholu) */
 const SKIN_SETS = [
-  { id: 'classic', en: 'Classic',   cs: 'Klasika',   rar: 0, armor: '#b9c3cf', cloth: '#2f6fd6', plume: '#e8473c', skin: '#f3c9a0' },
-  { id: 'forest',  en: 'Forest',    cs: 'Lesní',     rar: 1, armor: '#8fa37a', cloth: '#2e8a45', plume: '#f1d24b', skin: '#f3c9a0' },
-  { id: 'royal',   en: 'Royal',     cs: 'Královský', rar: 2, armor: '#d9dde6', cloth: '#7a3bd1', plume: '#ffffff', skin: '#e9b98f' },
-  { id: 'shadow',  en: 'Shadow',    cs: 'Stínový',   rar: 2, armor: '#4b4f5c', cloth: '#1d1f2b', plume: '#9b5cff', skin: '#d8a982' },
-  { id: 'inferno', en: 'Inferno',   cs: 'Pekelný',   rar: 3, armor: '#6e2a1f', cloth: '#ff6a1a', plume: '#ffd23f', skin: '#c98b62' }
+  // běžná
+  { id: 'classic',  en: 'Classic',     cs: 'Klasika',        rar: 0, armor: '#b9c3cf', cloth: '#2f6fd6', plume: '#e8473c', skin: '#f3c9a0' },
+  // vzácné
+  { id: 'forest',   en: 'Forest',      cs: 'Lesní',          rar: 1, armor: '#8fa37a', cloth: '#2e8a45', plume: '#f1d24b', skin: '#f3c9a0' },
+  { id: 'crimson',  en: 'Crimson',     cs: 'Karmínový',      rar: 1, armor: '#c9c3c0', cloth: '#c62f3a', plume: '#ffffff', skin: '#f0c49a' },
+  { id: 'desert',   en: 'Desert',      cs: 'Pouštní',        rar: 1, armor: '#d8c08a', cloth: '#c98a3a', plume: '#3aa0a0', skin: '#c98b62' },
+  { id: 'ocean',    en: 'Ocean',       cs: 'Oceánský',       rar: 1, armor: '#a8c8d8', cloth: '#1f7aa8', plume: '#7fe0ff', skin: '#f3c9a0' },
+  { id: 'rose',     en: 'Rose',        cs: 'Růžový',         rar: 1, armor: '#e8d0d8', cloth: '#d84a8a', plume: '#ffd0e8', skin: '#f6d0b0' },
+  { id: 'viking',   en: 'Viking',      cs: 'Vikingský',      rar: 1, armor: '#9a9aa0', cloth: '#6b4a2a', plume: '#e8e0c8', skin: '#f0c8a0' },
+  // epické
+  { id: 'royal',    en: 'Royal',       cs: 'Královský',      rar: 2, armor: '#d9dde6', cloth: '#7a3bd1', plume: '#ffffff', skin: '#e9b98f' },
+  { id: 'shadow',   en: 'Shadow',      cs: 'Stínový',        rar: 2, armor: '#4b4f5c', cloth: '#1d1f2b', plume: '#9b5cff', skin: '#d8a982' },
+  { id: 'frost',    en: 'Frost',       cs: 'Mrazivý',        rar: 2, armor: '#d8f0ff', cloth: '#3aa6e0', plume: '#ffffff', skin: '#f6dcc8' },
+  { id: 'emerald',  en: 'Emerald',     cs: 'Smaragdový',     rar: 2, armor: '#bfe8d0', cloth: '#14946a', plume: '#ffd23f', skin: '#e9b98f' },
+  { id: 'samurai',  en: 'Samurai',     cs: 'Samurajský',     rar: 2, armor: '#2a2a32', cloth: '#b3202a', plume: '#f4d06a', skin: '#f0c8a0' },
+  { id: 'sunset',   en: 'Sunset',      cs: 'Západ slunce',   rar: 2, armor: '#f0c8a0', cloth: '#ff7a3a', plume: '#a03ad8', skin: '#f3c9a0' },
+  { id: 'pirate',   en: 'Pirate',      cs: 'Pirátský',       rar: 2, armor: '#a08a6a', cloth: '#1f2a4a', plume: '#e8473c', skin: '#d8a070' },
+  // legendární
+  { id: 'inferno',  en: 'Inferno',     cs: 'Pekelný',        rar: 3, armor: '#6e2a1f', cloth: '#ff6a1a', plume: '#ffd23f', skin: '#c98b62' },
+  { id: 'celestial',en: 'Celestial',   cs: 'Nebeský',        rar: 3, armor: '#f4f6ff', cloth: '#4a6aff', plume: '#ffe27a', skin: '#f6dcc8' },
+  { id: 'obsidian', en: 'Obsidian',    cs: 'Obsidiánový',    rar: 3, armor: '#1a1420', cloth: '#5a1aa0', plume: '#ff3d6e', skin: '#c8a890' },
+  { id: 'storm',    en: 'Storm',       cs: 'Bouřkový',       rar: 3, armor: '#8fa8d8', cloth: '#26306a', plume: '#7fe8ff', skin: '#e8c8a8' },
+  { id: 'jade',     en: 'Jade Emperor',cs: 'Nefritový císař',rar: 3, armor: '#8fe0b8', cloth: '#0f6a4a', plume: '#ffcf3f', skin: '#f0c8a0' },
+  { id: 'dragon',   en: 'Dragonscale', cs: 'Dračí šupina',   rar: 3, armor: '#a8262f', cloth: '#2a0a10', plume: '#ffb03a', skin: '#e0b090' }
 ];
 const WALL_SKINS = [
   { id: 'stone',  en: 'Stone Wall',  cs: 'Kamenná hradba',  rar: 0, a: '#8d8f99', b: '#6b6d78' },
@@ -195,7 +214,8 @@ function bpReward(lv, premium) {
     return { gold: 250 + lv * 40 };
   }
   if (lv === 50) return { hero: 'drakon', cards: 50, frame: 'season1' };
-  if (lv === 25) return { skin: 'inferno:9' };
+  if (lv === 25) return { skin: 'dragon:9:melee' };
+  if (lv === 35) return { skin: 'dragon:9:ranged' };
   if (lv === 40) return { wall: 'obsid' };
   if (lv === 15) return { fx: 'void' };
   if (lv % 10 === 0) return { chest: 'legend' };

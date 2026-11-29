@@ -529,10 +529,10 @@ const Game = (() => {
       }
     }
     // vojáci
-    const eq = tier => (S.skins[tier] && S.skins[tier].eq) || 'classic';
+    const eq = (tier, kind) => eqSkin(kind, tier);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const s = B.board[r][c]; if (!s || (drag && drag.s === s)) continue;
-      drawSoldier(s, cellPos(r, c), t, eq(s.tier));
+      drawSoldier(s, cellPos(r, c), t, eq(s.tier, s.kind));
     }
     // hradba
     const wy0 = BY - 46, wy1 = BY + ROWS * CELL + 40;
@@ -586,7 +586,7 @@ const Game = (() => {
     // mráz přes obrazovku
     if (B.freeze > 0) { cx.fillStyle = 'rgba(160,220,255,' + Math.min(0.22, B.freeze * 0.08) + ')'; cx.fillRect(FIELD_X, 0, W - FIELD_X, H); }
     // tažený voják
-    if (drag) drawSoldier(drag.s, { x: drag.x, y: drag.y + 20 }, t, eq(drag.s.tier), 1.15);
+    if (drag) drawSoldier(drag.s, { x: drag.x, y: drag.y + 20 }, t, eq(drag.s.tier, drag.s.kind), 1.15);
     // tutoriál – ukazovací ruka
     if (S.tutorial === 1 && !drag && !B.paused) tutorialHand(t);
     cx.restore();
@@ -767,7 +767,7 @@ const Game = (() => {
       // armáda na kopci
       const army = [[11, 'melee', 640, 400, 1.45], [8, 'ranged', 520, 380, 1.1], [9, 'melee', 760, 380, 1.1], [5, 'ranged', 430, 410, 1.0], [6, 'melee', 850, 410, 1.0], [2, 'ranged', 340, 380, 0.8], [3, 'melee', 935, 385, 0.8]];
       army.sort((a, b) => a[3] - b[3]).forEach(([tier, kind, x, y, sc]) => {
-        const sz = 150 * sc, img = Art.soldier(tier, (S.skins[tier] && S.skins[tier].eq) || 'classic', 300, kind);
+        const sz = 150 * sc, img = Art.soldier(tier, eqSkin(kind, tier), 300, kind);
         const bob = Math.sin(t * 2 + x) * 2;
         cx.drawImage(img, x - sz / 2, y - sz + 20 + bob, sz, sz);
       });

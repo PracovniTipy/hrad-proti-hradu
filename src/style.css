@@ -427,3 +427,21 @@ small{font-family:system-ui,sans-serif;font-weight:700}
 .merge{width:130px}.autom{width:88px}
 .abils{gap:10px}
 .ab{width:96px;height:96px}
+
+/* jednoduchý obchod */
+.tabs.center{justify-content:center}
+.tabs button{font-size:20px;padding:10px 26px}
+.shoprow{display:flex;gap:18px;justify-content:center;align-items:stretch;flex-wrap:wrap;margin-top:18px}
+.card.shopc{width:210px;padding:16px 12px 18px;gap:10px;justify-content:space-between}
+.card.shopc h3{font-size:24px}
+.card.shopc .btn{width:100%}
+.sico{font-size:84px;line-height:1;height:130px;display:grid;place-items:center;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.kinds{display:flex;gap:10px;margin:0 0 10px}
+.kinds button{padding:8px 20px;border-radius:14px;font-size:18px;background:linear-gradient(#7a5a3a,#4a2e18);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--goldB),0 4px 0 var(--ink)}
+.kinds button.on{background:linear-gradient(#7cf08a,#22a03c)}
+.grid5{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+.card.skin.lock .sp,.card.skin.lock .wallprev,.card.skin.lock .fxprev{filter:none;opacity:.92}
+.card.skin.lock::before{content:"🔒";position:absolute;top:6px;right:8px;font-size:18px}
+.card.shopc{width:220px;min-height:330px}
+.shoprow{margin-top:40px}
