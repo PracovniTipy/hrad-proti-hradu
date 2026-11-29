@@ -502,12 +502,12 @@ const Game = (() => {
     cx.save();
     cx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
     if (shake > 0) cx.translate(rnd(-shake, shake), rnd(-shake, shake) * 0.6);
-    cx.drawImage(Art.background(B.world, W, H), 0, 0);
+    cx.drawImage(Art.battlefield(B.world, W, H, { top: LANE_TOP, bot: LANE_BOT, fieldX: FIELD_X }), 0, 0);
 
     // deska
-    // podklad zón: za hradbou dlážděný dvůr, před hradbou udusaná hlína
-    Art.rr(cx, BX - 8, BY - 8, RCOLS * CELL + 16, ROWS * CELL + 16, 18); cx.fillStyle = 'rgba(90,70,50,.28)'; cx.fill();
-    Art.rr(cx, MX - 8, BY - 8, MCOLS * CELL + 16, ROWS * CELL + 16, 18); cx.fillStyle = 'rgba(120,80,40,.32)'; cx.fill();
+    // podklad zón: za hradbou dlážděné nádvoří s obrubou, před hradbou udusaná hlína
+    Art.rr(cx, BX - 10, BY - 10, RCOLS * CELL + 20 + (WALL_X - BX - RCOLS * CELL), ROWS * CELL + 20, 14); cx.fillStyle = '#6e5a44'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1f1320'; cx.stroke();
+    Art.rr(cx, MX - 8, BY - 8, MCOLS * CELL + 16, ROWS * CELL + 16, 18); cx.fillStyle = 'rgba(90,60,30,.35)'; cx.fill();
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       cx.drawImage(Art.tile(isMeleeCol(c), CELL, (r * 3 + c) % 4), cellX(c), BY + r * CELL);
     }
@@ -535,15 +535,22 @@ const Game = (() => {
       drawSoldier(s, cellPos(r, c), t, eq(s.tier));
     }
     // hradba
-    const wh = LANE_BOT - LANE_TOP + 110;
-    const wimg = Art.wall(S.walls.eq, WALL_W, wh);
-    cx.drawImage(wimg, WALL_X - wimg._pad, LANE_TOP - 60 - wimg._top);
-    // praporce a pochodně na hradbě
-    Art.banner(cx, WALL_X + 8, LANE_TOP - 86, t, '#2f6fd6', '#ffd23f');
-    Art.torch(cx, WALL_X + WALL_W / 2, LANE_TOP + 110, t);
-    Art.torch(cx, WALL_X + WALL_W / 2, LANE_BOT - 30, t + 1.3);
+    const wy0 = BY - 46, wy1 = BY + ROWS * CELL + 40;
+    const wimg = Art.rampart(S.walls.eq, WALL_X, WALL_W, wy0, wy1, H);
+    cx.drawImage(wimg, WALL_X - wimg._pad, 0);
+    // praporce na věžích a pochodně na ochozu
+    Art.banner(cx, WALL_X + WALL_W / 2, wy0 - 4, t, '#2f6fd6', '#ffd23f');
+    Art.torch(cx, WALL_X + WALL_W / 2, BY + 70, t);
+    Art.torch(cx, WALL_X + WALL_W / 2, BY + ROWS * CELL - 70, t + 1.3);
     // věže
-    if (upLv('tower') > 0) [LANE_TOP - 20, LANE_BOT - 40].forEach(ty => { Art.rr(cx, WALL_X - 6, ty - 26, WALL_W + 12, 40, 6); cx.fillStyle = '#6b5a4a'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1b1420'; cx.stroke(); cx.fillStyle = '#c23a3a'; cx.beginPath(); cx.moveTo(WALL_X - 8, ty - 26); cx.lineTo(WALL_X + WALL_W / 2, ty - 52); cx.lineTo(WALL_X + WALL_W + 8, ty - 26); cx.closePath(); cx.fill(); cx.stroke(); });
+    // balisty na věžích (vylepšení Věže)
+    if (upLv('tower') > 0) [wy0, wy1].forEach(ty => {
+      cx.save(); cx.translate(WALL_X + WALL_W / 2, ty - 4);
+      Art.rr(cx, -10, -6, 20, 12, 3); cx.fillStyle = '#7a4a26'; cx.fill(); cx.lineWidth = 2.4; cx.strokeStyle = '#1f1320'; cx.stroke();
+      cx.strokeStyle = '#1f1320'; cx.lineWidth = 5; cx.beginPath(); cx.arc(6, 0, 16, -1.2, 1.2); cx.stroke(); cx.strokeStyle = '#c9a070'; cx.lineWidth = 2.6; cx.stroke();
+      cx.fillStyle = '#d8dee8'; cx.fillRect(-2, -1.5, 26, 3);
+      cx.restore();
+    });
     // hrdina na hradbě
     const hero = HEROES.find(h => h.id === S.hero);
     if (hero) {
@@ -750,7 +757,7 @@ const Game = (() => {
   function drawMenu(t) {
     cx.save();
     cx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
-    cx.drawImage(Art.background(menu.world, W, H), 0, 0);
+    cx.drawImage(menu.full ? Art.background(menu.world, W, H) : Art.battlefield(menu.world, W, H, { top: 260, bot: 420, fieldX: 2000 }), 0, 0);
     if (menu.full) {
       // hradba vlevo
       const wimg = Art.wall(S.walls.eq, 150, 430);

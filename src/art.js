@@ -769,6 +769,162 @@ const Art = (() => {
     x.restore();
   }
 
+  /* =================================================================
+     BOJIŠTĚ – celé shora/šikmo (jeden pohled pro všechno)
+     zones: {wallX, wallW, top, bot, fieldX, boardL, boardR}
+     ================================================================= */
+  function battlefield(worldIdx, w, h, Z) {
+    const key = 'bf' + worldIdx + w + h + (S ? S.settings.quality : '');
+    if (cache.has(key)) return cache.get(key);
+    const Wd = WORLDS[worldIdx];
+    const c = mk(w, h), x = c.getContext('2d');
+    const rng = mulberry(worldIdx * 131 + 3);
+    const g0 = Wd.ground[0], g1 = Wd.ground[1];
+    // základ země (světlo zleva shora)
+    x.fillStyle = lin(x, 0, 0, w, h, [[0, shade(g0, 0.12)], [0.5, g0], [1, shade(g1, -0.1)]]); x.fillRect(0, 0, w, h);
+    // velké skvrny barvy
+    for (let i = 0; i < 26; i++) { const r = 60 + rng() * 140; x.fillStyle = rgba(rng() < 0.5 ? shade(g0, 0.18) : shade(g1, -0.12), 0.22); ell(x, rng() * w, rng() * h, r, r * 0.6); x.fill(); }
+    // jemná textura
+    const lowQ = S && S.settings.quality === 'low';
+    for (let i = 0; i < (lowQ ? 900 : 3200); i++) {
+      const gx = rng() * w, gy = rng() * h;
+      x.fillStyle = rgba(rng() < 0.5 ? shade(g1, -0.35) : shade(g0, 0.35), 0.18 + rng() * 0.18);
+      if (worldIdx === 2 || worldIdx === 3) x.fillRect(gx, gy, 2 + rng() * 5, 1.2);
+      else { x.save(); x.translate(gx, gy); x.rotate(-0.3 + rng() * 0.6); x.fillRect(0, 0, 1.4, 3 + rng() * 5); x.restore(); }
+    }
+    // pole démonů: udusaná cesta zprava k hradbě
+    const fx0 = Z.fieldX - 10;
+    x.save();
+    x.beginPath(); x.moveTo(fx0, Z.top - 10);
+    for (let px = fx0; px <= w + 20; px += 40) x.lineTo(px, Z.top - 20 + Math.sin(px * 0.03) * 10 + rng() * 8);
+    for (let px = w + 20; px >= fx0; px -= 40) x.lineTo(px, Z.bot + 30 + Math.sin(px * 0.025 + 1) * 12 + rng() * 8);
+    x.closePath();
+    const road = worldIdx === 3 ? '#cfe2f2' : worldIdx >= 7 ? shade(g1, -0.25) : mix(g1, '#8a6a42', 0.55);
+    x.fillStyle = lin(x, fx0, 0, w, 0, [[0, rgba(road, 0.9)], [1, rgba(road, 0.75)]]); x.fill();
+    x.clip();
+    for (let i = 0; i < (lowQ ? 200 : 700); i++) { x.fillStyle = rgba(rng() < 0.5 ? shade(road, -0.35) : shade(road, 0.3), 0.25); ell(x, fx0 + rng() * (w - fx0), Z.top + rng() * (Z.bot - Z.top), 1 + rng() * 3, 0.8 + rng() * 2); x.fill(); }
+    // stopy kopyt / drápů
+    x.strokeStyle = rgba(shade(road, -0.45), 0.35); x.lineWidth = 2;
+    for (let i = 0; i < 40; i++) { const sx = fx0 + 40 + rng() * (w - fx0 - 40), sy = Z.top + 20 + rng() * (Z.bot - Z.top - 40); x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 6, sy - 3); x.moveTo(sx + 1, sy + 4); x.lineTo(sx + 7, sy + 1); x.stroke(); }
+    x.restore();
+    // okraj cesty – tráva přerůstá
+    x.strokeStyle = rgba(shade(g0, -0.2), 0.6); x.lineWidth = 3;
+    // dekorace mimo cestu a desku (nahoře, dole, vlevo)
+    const spots = [];
+    for (let i = 0; i < 34; i++) {
+      const sx = rng() * w, sy = rng() < 0.5 ? 70 + rng() * (Z.top - 90) : Z.bot + 50 + rng() * (h - Z.bot - 30);
+      if (sy > Z.top - 30 && sy < Z.bot + 40) continue;
+      spots.push([sx, sy, 0.55 + rng() * 0.5]);
+    }
+    for (let i = 0; i < 6; i++) spots.push([Z.fieldX + 150 + rng() * (w - Z.fieldX - 200), Z.bot + 60 + rng() * 40, 0.7 + rng() * 0.3]);
+    spots.sort((a, b) => a[1] - b[1]).forEach(([sx, sy, sc], i) => topProp(x, Wd.deco, sx, sy, sc, rng, i));
+    // jemná vinětace
+    x.fillStyle = rad(x, w * 0.55, h * 0.5, h * 0.35, w * 0.72, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.32)']]); x.fillRect(0, 0, w, h);
+    cache.set(key, c);
+    return c;
+  }
+  /* rekvizity šikmo shora: stín na zemi, kmen krátký, koruna nad ním */
+  function topProp(x, type, px, py, s, rng, i) {
+    x.save(); x.translate(px, py); x.scale(s, s); x.lineJoin = 'round';
+    const sh = () => { x.fillStyle = 'rgba(0,0,0,.28)'; ell(x, 10, 6, 34, 14); x.fill(); };
+    const alt = i % 4 === 3;   // občas keř / kámen pro pestrost
+    switch (alt ? 'rock' : type) {
+      case 'tree': case 'reed': {
+        sh(); rr(x, -5, -18, 10, 22, 3); fillOut(x, '#6b4428', 2);
+        [[0, -40, 30], [-16, -28, 20], [16, -26, 20], [0, -24, 22]].forEach(([a, b, r]) => { ell(x, a, b, r, r * 0.85); fillOut(x, rad(x, a - r * 0.35, b - r * 0.4, 2, r * 1.15, [[0, type === 'reed' ? '#9fbf6a' : '#8ee06a'], [0.55, type === 'reed' ? '#5f8a45' : '#45a84a'], [1, type === 'reed' ? '#3a5a2a' : '#226a30']]), 2.2); });
+        break; }
+      case 'pine': {
+        sh(); for (let k = 0; k < 3; k++) { ell(x, 0, -14 - k * 14, 28 - k * 7, (28 - k * 7) * 0.7); fillOut(x, rad(x, -6, -20 - k * 14, 2, 30, [[0, '#ffffff'], [0.45, '#d8ecf8'], [1, '#5f8f7a']]), 2); }
+        break; }
+      case 'cactus': {
+        sh(); [[0, -46, 14, 50], [-18, -30, 10, 22], [16, -34, 10, 24]].forEach(([a, b, ww, hh]) => { rr(x, a - ww / 2, b, ww, hh, ww / 2); fillOut(x, lin(x, a - ww / 2, 0, a + ww / 2, 0, [[0, '#8fdf7a'], [1, '#2f7a3a']]), 2); });
+        break; }
+      case 'crystal': {
+        sh(); [[0, -50, 12], [-14, -30, 8], [12, -34, 9]].forEach(([a, b, r]) => { poly(x, [[a, b], [a + r, b + r * 3], [a, b + r * 4.4], [a - r, b + r * 3]]); fillOut(x, lin(x, a - r, b, a + r, b + r * 4, [[0, '#f0e0ff'], [0.4, '#b28cff'], [1, '#5b3fae']]), 2); glow(x, a, b + r * 2, r * 2.6, '#c8a8ff', 0.3); });
+        break; }
+      case 'ruin': {
+        sh(); rr(x, -26, -14, 52, 22, 4); fillOut(x, lin(x, 0, -14, 0, 8, [[0, '#c8c8b8'], [1, '#7a7a6e']]), 2.2);
+        rr(x, -14, -40, 16, 30, 3); fillOut(x, lin(x, -14, 0, 2, 0, [[0, '#d0d0c0'], [1, '#8a8a7c']]), 2.2);
+        x.fillStyle = rgba('#4a7a35', 0.7); ell(x, 10, -6, 10, 5); x.fill();
+        break; }
+      case 'lava': {
+        ell(x, 0, 0, 44, 18); fillOut(x, rad(x, 0, 0, 2, 44, [[0, '#fff2a0'], [0.35, '#ff8a1f'], [1, '#7a1a0a']]), 2.4);
+        glow(x, 0, 0, 50, '#ff6a1f', 0.35);
+        break; }
+      case 'spike': {
+        sh(); for (let k = -2; k <= 2; k++) { poly(x, [[k * 11 - 7, 4], [k * 11, -30 - (2 - Math.abs(k)) * 8], [k * 11 + 7, 4]]); fillOut(x, lin(x, k * 11 - 7, -40, k * 11 + 7, 4, [[0, '#9a7ab0'], [1, '#3d2b47']]), 2); }
+        break; }
+      case 'skull': {
+        sh(); [[-12, 0], [10, 2], [0, -10]].forEach(([a, b]) => { ell(x, a, b, 11, 10); fillOut(x, rad(x, a - 3, b - 3, 1, 12, [[0, '#fff8ea'], [1, '#b8a486']]), 2); x.fillStyle = '#2b0d0c'; ell(x, a - 4, b - 1, 3, 3.4); x.fill(); ell(x, a + 4, b - 1, 3, 3.4); x.fill(); });
+        break; }
+      default: { // kámen
+        sh(); poly(x, [[-26, 4], [-20, -16], [0, -26], [20, -18], [26, 4], [8, 10], [-14, 10]]); fillOut(x, lin(x, -20, -26, 20, 10, [[0, '#d0d4dc'], [0.5, '#9aa0ac'], [1, '#5e6270']]), 2.2);
+        x.fillStyle = 'rgba(255,255,255,.35)'; poly(x, [[-18, -14], [0, -24], [-4, -10]]); x.fill();
+        if (rng() < 0.6) { x.fillStyle = rgba('#5aa040', 0.75); ell(x, -10, 6, 10, 4); x.fill(); }
+      }
+    }
+    x.restore();
+  }
+
+  /* HRADBA shora: ochoz z kamene, cimbuří po obou okrajích, kulaté věže na koncích */
+  function rampart(skinId, wx, ww, y0, y1, H) {
+    const key = 'rp' + skinId + wx + ww + y0 + y1;
+    if (cache.has(key)) return cache.get(key);
+    const sk = WALL_SKINS.find(s => s.id === skinId) || WALL_SKINS[0];
+    const pad = 70;
+    const c = mk(ww + pad * 2, H), x = c.getContext('2d');
+    x.translate(pad, 0);
+    const rng = mulberry(ww * 3 + y1);
+    const A = sk.a, Bc = sk.b;
+    // vržený stín na zem (vpravo dole)
+    x.fillStyle = 'rgba(0,0,0,.32)'; x.fillRect(ww - 2, y0 + 14, 22, y1 - y0);
+    // čelní (jižní) plocha zdi dole – výška zdi
+    const wallH = 26;
+    // tělo zdi – vrchní plocha (ochoz)
+    rr(x, -6, y0, ww + 12, y1 - y0, 6);
+    fillOut(x, lin(x, -6, 0, ww + 6, 0, [[0, shade(A, 0.18)], [1, shade(A, -0.12)]]), 3);
+    // dlažba ochozu
+    const ph = 18;
+    for (let yy = y0 + 4, r = 0; yy < y1 - 4; yy += ph, r++) {
+      for (let k = 0; k < 3; k++) {
+        const xx = 4 + k * ((ww - 8) / 3) + (r % 2 ? 6 : 0);
+        rr(x, xx, yy, (ww - 8) / 3 - 2, ph - 2, 3);
+        x.fillStyle = shade(A, (rng() - 0.5) * 0.12 + 0.04); x.fill();
+        x.strokeStyle = rgba(shade(Bc, -0.5), 0.45); x.lineWidth = 1; x.stroke();
+      }
+    }
+    // cimbuří – zuby po obou okrajích (vrch světlý, jižní stěna tmavá)
+    const merlon = (mx, my) => {
+      rr(x, mx, my, 12, 14, 2); fillOut(x, lin(x, mx, my, mx + 12, my + 14, [[0, shade(A, 0.35)], [1, shade(A, 0.05)]]), 2);
+      x.fillStyle = shade(Bc, -0.25); x.fillRect(mx + 1, my + 14, 10, 5); x.strokeStyle = OUT; x.lineWidth = 1.6; x.strokeRect(mx + 1, my + 14, 10, 5);
+    };
+    for (let yy = y0 + 10; yy < y1 - 20; yy += 26) { merlon(-8, yy); merlon(ww - 4, yy); }
+    // mech
+    for (let i = 0; i < 10; i++) { x.fillStyle = rgba('#4f8a35', 0.5); ell(x, rng() * ww, y0 + rng() * (y1 - y0), 3 + rng() * 5, 2 + rng() * 2); x.fill(); }
+    // věže na koncích
+    [[y0, 0], [y1, 1]].forEach(([ty]) => {
+      const cxT = ww / 2, R = ww * 0.95;
+      x.fillStyle = 'rgba(0,0,0,.32)'; ell(x, cxT + 14, ty + 18, R, R * 0.8); x.fill();
+      // válec – viditelná jižní stěna
+      x.fillStyle = lin(x, cxT - R, 0, cxT + R, 0, [[0, shade(A, 0.1)], [0.5, shade(A, -0.05)], [1, shade(Bc, -0.35)]]);
+      x.beginPath(); x.ellipse(cxT, ty, R, R * 0.8, 0, 0, Math.PI); x.lineTo(cxT - R, ty + wallH); x.ellipse(cxT, ty + wallH, R, R * 0.8, 0, Math.PI, 0, true); x.closePath(); x.fill(); x.lineWidth = 3; x.strokeStyle = OUT; x.stroke();
+      // řady kamenů na válci
+      x.strokeStyle = rgba(shade(Bc, -0.5), 0.5); x.lineWidth = 1.2;
+      for (let k = 1; k < 3; k++) { x.beginPath(); x.ellipse(cxT, ty + k * 9, R, R * 0.8, 0, 0.15, Math.PI - 0.15); x.stroke(); }
+      // vrch věže
+      ell(x, cxT, ty, R, R * 0.8); fillOut(x, rad(x, cxT - R * 0.3, ty - R * 0.3, 2, R * 1.2, [[0, shade(A, 0.3)], [1, shade(A, -0.1)]]), 3);
+      ell(x, cxT, ty, R * 0.68, R * 0.54); fillOut(x, lin(x, cxT, ty - R, cxT, ty + R, [[0, '#7a6a5a'], [1, '#4a3e34']]), 2);
+      // zuby věže
+      for (let k = 0; k < 10; k++) {
+        const a = k / 10 * Math.PI * 2, mx = cxT + Math.cos(a) * R * 0.86, my = ty + Math.sin(a) * R * 0.69;
+        rr(x, mx - 5, my - 5, 10, 10, 2); fillOut(x, shade(A, 0.3), 1.6);
+      }
+    });
+    cache.set(key, c);
+    c._pad = pad;
+    return c;
+  }
+
   /* dlaždice desky: kamenná za hradbou, hlína s kůly před ní */
   function tile(melee, size = 82, v = 0) {
     const key = 't' + melee + size + v;
@@ -825,5 +981,5 @@ const Art = (() => {
     return c;
   }
 
-  return { soldier, demon, wall, background, chest, tile, torch, banner, shade, mix, rgba, glow, TIER_BASE, rr, ell, metal, lin, rad };
+  return { soldier, demon, wall, background, battlefield, rampart, chest, tile, torch, banner, shade, mix, rgba, glow, TIER_BASE, rr, ell, metal, lin, rad };
 })();
