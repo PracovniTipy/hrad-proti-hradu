@@ -75,6 +75,8 @@ const UI = (() => {
     const f = SCREENS[name]; if (!f) return;
     root.innerHTML = f(arg);
     root.scrollTop = 0;
+    const mw = name === 'map' ? (tabState.map || 0) : Math.floor((Math.min(S.unlocked, TOTAL_LEVELS) - 1) / LEVELS_PER_WORLD);
+    Game.menuScene(true, mw, name === 'home');
     bind(root);
     hud(); badges();
   }
@@ -100,7 +102,7 @@ const UI = (() => {
         </div>
         <div class="stage">
           <div class="world-name">${N(WORLDS[w])}</div>
-          <div class="hero-pod"><div class="lineup">${[0, 3, 7, 11].map(t => sImg(t, S.skins[t].eq, 96)).join('')}</div><div class="hero-ic" style="--c:${hero.col}">${hero.icon}</div></div>
+          <div class="hero-pod"></div>
           <button class="play" data-act="play" data-arg="${L0}"><span>${L('HRÁT', 'PLAY')}</span><small>${L('Úroveň', 'Level')} ${L0}</small></button>
           <div class="row2">
             <button class="btn2" data-go="map">🗺️ ${L('Mapa', 'Map')}</button>

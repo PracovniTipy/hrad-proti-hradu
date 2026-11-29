@@ -6,11 +6,13 @@
 
 const Game = (() => {
   const W = 1280, H = 720;
-  const COLS = 6, ROWS = 5, CELL = 82;
-  const BX = 28, BY = 150;                 // levý horní roh desky
-  const WALL_X = BX + COLS * CELL + 18;     // 538
+  const RCOLS = 4, MCOLS = 2, COLS = RCOLS + MCOLS, ROWS = 5, CELL = 82;
+  const BX = 34, BY = 150;                  // střelci za hradbou (sloupce 0–3)
+  const WALL_X = BX + RCOLS * CELL + 16;    // 378
   const WALL_W = 52;
-  const FIELD_X = WALL_X + WALL_W;          // kde démoni útočí
+  const MX = WALL_X + WALL_W + 16;          // mečovníci před hradbou (sloupce 4–5)
+  const FIELD_X = MX + MCOLS * CELL;        // volné bojiště
+  const isMeleeCol = c => c >= RCOLS;
   const LANE_TOP = 168, LANE_BOT = 560;
   const WAVES = 10;
 
@@ -25,7 +27,7 @@ const Game = (() => {
      určuje rel(L): uvnitř světa roste, každý svět přidá. Vylepšení a hrdinové
      dávají hráči náskok. */
   function lvlScale(L) { return Math.pow(1.12, L - 1); }
-  function rel(L) { return (L <= 3 ? [0.55, 0.7, 0.85][L - 1] : 1) * (1 + 0.05 * ((L - 1) % LEVELS_PER_WORLD) + 0.08 * Math.floor((L - 1) / LEVELS_PER_WORLD)); }
+  function rel(L) { return (L <= 5 ? [0.4, 0.5, 0.62, 0.75, 0.88][L - 1] : 1) * (1 + 0.05 * ((L - 1) % LEVELS_PER_WORLD) + 0.08 * Math.floor((L - 1) / LEVELS_PER_WORLD)); }
   function lvlHp(L) { return 34 * lvlScale(L) * rel(L); }
   function waveMul(w) { return Math.pow(1.29, w - 1); }
   function endlessMul(w) { return Math.pow(1.2, w - 1); }
@@ -62,30 +64,46 @@ const Game = (() => {
       towerT: 0, maxTier: 0, earned: 0
     };
     B.wallMaxV = wallMax(); B.wall = B.wallMaxV;
-    // 2 startovní rolníci
-    place(0, 2, 1); place(0, 2, 2);
+    // start: 2 lučištníci za hradbou + 1 mečovník před ní
+    place('ranged', 0, 1, 3); place('ranged', 0, 3, 3); place('melee', 0, 2, RCOLS + 1);
     if (S.tutorial < 3) B.coins = 60;
+    menuScene(false);
     UI.battleHud(B);
     running = true; last = performance.now();
     Portal.gameplayStart();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
 
-  function place(tier, r, c) { B.board[r][c] = { tier, pop: 0.0001, cd: Math.random() * 0.5, bob: Math.random() * 6 }; }
-  function emptyCells() { const e = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!B.board[r][c]) e.push([r, c]); return e; }
+  function meleeHp(tier) {
+    return 90 * Math.pow(1.85, tier) * (1 + 0.08 * upLv('wall')) * (1 + activeHeroBonus('wall') / 100) * (1 + B.L * 0.035);
+  }
+  function place(kind, tier, r, c) {
+    const u = { kind, tier, pop: 0.0001, cd: Math.random() * 0.5, bob: Math.random() * 6, down: 0 };
+    if (kind === 'melee') { u.hpMax = meleeHp(tier); u.hp = u.hpMax; }
+    B.board[r][c] = u;
+  }
+  function emptyCells(kind) {
+    const e = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!B.board[r][c] && (kind == null || isMeleeCol(c) === (kind === 'melee'))) e.push([r, c]);
+    return e;
+  }
 
   function buy() {
     if (!B || B.over) return;
     const cost = buyCost();
-    const e = emptyCells();
+    // naverbuje se buď mečovník (před hradbu), nebo lučištník (za hradbu)
+    let kind = Math.random() < 0.5 ? 'melee' : 'ranged';
+    if (B.buys < 2 && S.tutorial < 2) kind = 'ranged';
+    let e = emptyCells(kind);
+    if (!e.length) { kind = kind === 'melee' ? 'ranged' : 'melee'; e = emptyCells(kind); }
     if (!e.length) { UI.toast(L('Deska je plná – spoj vojáky!', 'Board is full – merge soldiers!')); Audio2.play('error'); return; }
     if (B.coins < cost) { Audio2.play('error'); UI.flash('buy'); return; }
     B.coins -= cost; B.buys++;
-    // nejdřív políčko nejblíž hradbě
+    // mečovníci co nejvíc vpředu, střelci blízko hradby; prostřední řady přednostně
     e.sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0] - 2) - Math.abs(b[0] - 2)));
     const [r, c] = e[0];
     let tier = Math.random() < upChance() ? 1 : 0;
-    place(tier, r, c);
+    place(kind, tier, r, c);
     stat('buys', 1);
     Audio2.play('buy'); Audio2.vib(8);
     if (S.tutorial === 0 && countTier(0) >= 2) { S.tutorial = 1; save(); }
@@ -95,23 +113,23 @@ const Game = (() => {
   function canMerge() {
     if (!B) return false;
     const seen = {};
-    for (const row of B.board) for (const x of row) if (x && x.tier < TIERS.length - 1) { if (seen[x.tier]) return true; seen[x.tier] = 1; }
+    for (const row of B.board) for (const x of row) if (x && x.tier < TIERS.length - 1) { const k = x.kind + x.tier; if (seen[k]) return true; seen[k] = 1; }
     return false;
   }
   function mergeAll() {
     if (!B || B.over || B.paused) return;
     let n = 0, guard = 0;
     while (canMerge() && guard++ < 60) {
-      for (let t = 0; t < TIERS.length - 1; t++) {
+      for (let t = 0; t < TIERS.length - 1; t++) for (const kind of ['melee', 'ranged']) {
         const cells = [];
-        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = B.board[r][c]; if (x && x.tier === t) cells.push([r, c]); }
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = B.board[r][c]; if (x && x.tier === t && x.kind === kind) cells.push([r, c]); }
         // nechá vojáky blíž hradbě, spojuje po dvojicích
         cells.sort((a, b) => (b[1] - a[1]) || (a[0] - b[0]));
         for (let i = 0; i + 1 < cells.length; i += 2) {
           const [kr, kc] = cells[i], [fr, fc] = cells[i + 1];
           const keep = B.board[kr][kc];
           B.board[fr][fc] = null;
-          keep.tier++; keep.pop = 0.3; keep.cd = 0.2;
+          keep.tier++; keep.pop = 0.3; keep.cd = 0.2; refreshUnit(keep);
           n++;
           if (keep.tier + 1 > B.maxTier) B.maxTier = keep.tier + 1;
           const pp = cellPos(kr, kc); fx('merge', pp.x, pp.y - 20);
@@ -125,6 +143,7 @@ const Game = (() => {
     if (S.tutorial === 1) { S.tutorial = 2; save(); }
     UI.battleHud(B);
   }
+  function refreshUnit(u) { if (u.kind === 'melee') { u.hpMax = meleeHp(u.tier); u.hp = u.hpMax; u.down = 0; } }
   function countTier(t) { let n = 0; for (const row of B.board) for (const s of row) if (s && s.tier === t) n++; return n; }
 
   /* ---------- vlny ---------- */
@@ -155,7 +174,7 @@ const Game = (() => {
   function spawnDemon(type) {
     const d = DEMONS[type];
     const base = (B.endless ? lvlHp(B.L) * endlessMul(B.wave) : lvlHp(B.L) * waveMul(B.wave));
-    const hp = base * d.hp * (d.boss ? (B.endless ? 1 : 1 + B.L * 0.004) : 1);
+    const hp = base * d.hp * (d.boss ? (B.endless ? 1 : (B.L <= 10 ? 0.55 + B.L * 0.045 : 1 + B.L * 0.004)) : 1);
     const tint = d.boss ? Art.shade(DEMONS.boss.col, B.world * 0.04) : null;
     B.demons.push({
       type, d, hp, max: hp, x: W + 40 + rnd(0, 40), y: rnd(LANE_TOP + 20, LANE_BOT - 10),
@@ -205,18 +224,38 @@ const Game = (() => {
       const s = B.board[r][c]; if (!s) continue;
       if (s.pop < 1) s.pop = Math.min(1, s.pop + dt * 5);
       if (drag && drag.s === s) continue;
+      if (s.kick > 0) s.kick -= dt;
       s.cd -= dt;
+      if (s.kind === 'melee') {
+        if (s.down > 0) { s.down -= dt; if (s.down <= 0) { s.hp = s.hpMax; fx('heal', cellPos(r, c).x, cellPos(r, c).y - 50); } continue; }
+        if (s.cd > 0) continue;
+        const p = cellPos(r, c);
+        let tg = null, bd = 1e9;
+        for (const m of B.demons) {
+          if (m.hp <= 0 || m.d.fly) continue;
+          const dx = m.x - p.x;
+          if (dx < -30 || dx > 120 || Math.abs(m.y - (p.y + 14)) > CELL * 0.8) continue;
+          if (dx < bd) { bd = dx; tg = m; }
+        }
+        if (!tg) continue;
+        const T = TIERS[s.tier];
+        s.cd = 1 / (T.rate * rmul);
+        const isCrit = Math.random() < crit;
+        hitDemon(tg, T.dmg * 2.1 * dmul * (isCrit ? 2.5 : 1), isCrit, 'slash');
+        fx('slashfx', tg.x - 10, tg.y - tg.size * 0.5);
+        s.kick = 0.15;
+        continue;
+      }
       if (s.cd <= 0 && B.demons.length) {
         const tg = target(); if (!tg) continue;
         const T = TIERS[s.tier];
         s.cd = 1 / (T.rate * rmul);
         const isCrit = Math.random() < crit;
         const p = cellPos(r, c);
-        B.shots.push({ x: p.x + 20, y: p.y - 22, tg, dmg: T.dmg * dmul * (isCrit ? 2.5 : 1), crit: isCrit, kind: T.proj, sp: 900, tier: s.tier });
+        B.shots.push({ x: p.x + 20, y: p.y - 22, tg, dmg: T.dmg * dmul * (isCrit ? 2.5 : 1), crit: isCrit, kind: RANGED[s.tier].proj, sp: 900, tier: s.tier });
         s.kick = 0.12;
         Audio2.play('shoot');
       }
-      if (s.kick > 0) s.kick -= dt;
     }
     // věže na hradbě
     const tw = upLv('tower');
@@ -245,8 +284,27 @@ const Game = (() => {
       m.wob += dt * 8;
       if (m.d.heal) { m.healT -= dt; if (m.healT <= 0) { m.healT = 3; B.demons.forEach(o => { if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 140) { o.hp = Math.min(o.max, o.hp + o.max * 0.12); fx('heal', o.x, o.y - o.size * 0.5); } }); } }
       if (B.freeze > 0) continue;
+      // mečovník v řadě démona ho zastaví (létající přeletí)
+      let blocker = null, bx0 = 0;
+      if (!m.d.fly) {
+        const row = clamp(Math.floor((m.y - 14 - BY) / CELL), 0, ROWS - 1);
+        for (let c = COLS - 1; c >= RCOLS; c--) { const u = B.board[row][c]; if (u && u.kind === 'melee' && u.down <= 0 && !(drag && drag.s === u)) { blocker = u; bx0 = cellPos(row, c).x + 30 + m.size * 0.3; break; } }
+      }
+      if (blocker && m.x <= bx0 + 2) {
+        m.x = Math.max(m.x, bx0);
+        m.atkT -= dt;
+        if (m.atkT <= 0) {
+          m.atkT = m.d.boss ? 1.4 : 1.0;
+          const dmg = m.d.dmg * (1 + B.L * 0.035) * (B.endless ? 1 + B.wave * 0.05 : 1) * (B.shield > 0 ? 0.3 : 1);
+          blocker.hp -= dmg; blocker.hurt = 0.15; m.lunge = 0.15;
+          Audio2.play('hit');
+          if (blocker.hp <= 0) { blocker.hp = 0; blocker.down = 6; fx('dust', bx0 - 30, m.y - 10); Audio2.play('wall'); }
+        }
+        if (m.lunge > 0) m.lunge -= dt;
+        continue;
+      }
       const stop = WALL_X + WALL_W + m.size * 0.35;
-      if (m.x > stop) { m.x -= m.spd * sm * dt; }
+      if (m.x > stop) { m.x = Math.max(blocker ? bx0 : stop, m.x - m.spd * sm * dt); }
       else {
         m.atkT -= dt;
         if (m.atkT <= 0) {
@@ -299,7 +357,7 @@ const Game = (() => {
 
   function fx(kind, x, y, extra) {
     if (S.settings.quality === 'low' && (kind === 'hit' || kind === 'dust')) return;
-    const life = { hit: 0.25, burst: 0.4, poof: 0.5, coin: 0.8, dust: 0.4, spark: 0.3, boom: 0.8, merge: 0.6, heal: 0.6, rain: 1.0, fireball: 0.7, freeze: 0.8, shieldfx: 0.6 }[kind] || 0.5;
+    const life = { hit: 0.25, burst: 0.4, poof: 0.5, coin: 0.8, dust: 0.4, spark: 0.3, boom: 0.8, merge: 0.6, heal: 0.6, slashfx: 0.25, rain: 1.0, fireball: 0.7, freeze: 0.8, shieldfx: 0.6 }[kind] || 0.5;
     const parts = [];
     const n = kind === 'merge' ? 18 : kind === 'boom' ? 26 : kind === 'poof' ? 10 : kind === 'rain' ? 0 : 6;
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(60, kind === 'boom' ? 380 : 220); parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: rnd(3, 7) }); }
@@ -333,10 +391,14 @@ const Game = (() => {
   }
 
   /* ---------- spojování (tažení) ---------- */
-  function cellPos(r, c) { return { x: BX + c * CELL + CELL / 2, y: BY + r * CELL + CELL / 2 + 10 }; }
+  function cellX(c) { return c < RCOLS ? BX + c * CELL : MX + (c - RCOLS) * CELL; }
+  function cellPos(r, c) { return { x: cellX(c) + CELL / 2, y: BY + r * CELL + CELL / 2 + 10 }; }
   function cellAt(x, y) {
-    const c = Math.floor((x - BX) / CELL), r = Math.floor((y - BY) / CELL);
-    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+    const r = Math.floor((y - BY) / CELL);
+    let c = -1;
+    if (x >= BX && x < BX + RCOLS * CELL) c = Math.floor((x - BX) / CELL);
+    else if (x >= MX && x < MX + MCOLS * CELL) c = RCOLS + Math.floor((x - MX) / CELL);
+    if (r < 0 || r >= ROWS || c < 0) return null;
     return [r, c];
   }
   function toLogical(e) {
@@ -360,17 +422,21 @@ const Game = (() => {
     drag = null;
     if (!cell || (cell[0] === fr && cell[1] === fc)) return;
     const [r, c] = cell; const o = B.board[r][c];
-    if (o && o.tier === s.tier && s.tier < TIERS.length - 1) {
+    if (o && o.tier === s.tier && o.kind === s.kind && s.tier < TIERS.length - 1) {
       // spojení
       B.board[fr][fc] = null;
-      o.tier++; o.pop = 0.3; o.cd = 0.2;
+      o.tier++; o.pop = 0.3; o.cd = 0.2; refreshUnit(o);
       B.merges++; stat('merges', 1);
       if (o.tier + 1 > B.maxTier) B.maxTier = o.tier + 1;
       stat('maxTier', o.tier + 1, true);
       const pp = cellPos(r, c); fx('merge', pp.x, pp.y - 20);
       Audio2.play('merge', o.tier); Audio2.vib(18);
       if (S.tutorial === 1) { S.tutorial = 2; save(); }
-      if (o.tier >= 5 && o.tier + 1 > (B._shown || 0)) { B._shown = o.tier + 1; UI.toast('⚔️ ' + N(TIERS[o.tier]) + '!'); }
+      if (o.tier >= 5 && o.tier + 1 > (B._shown || 0)) { B._shown = o.tier + 1; UI.toast('⚔️ ' + unitName(o.kind, o.tier) + '!'); }
+    } else if (isMeleeCol(c) !== (s.kind === 'melee')) {
+      // mečovníci patří před hradbu, střelci za ni
+      Audio2.play('error');
+      UI.toast(s.kind === 'melee' ? L('Mečovníci bojují před hradbou', 'Swordsmen fight in front of the wall') : L('Lučištníci střílí zpoza hradby', 'Archers shoot from behind the wall'));
     } else {
       // přesun / prohození
       B.board[r][c] = s; B.board[fr][fc] = o || null;
@@ -440,18 +506,24 @@ const Game = (() => {
     cx.drawImage(Art.background(B.world, W, H), 0, 0);
 
     // deska
+    // podklad zón: za hradbou dlážděný dvůr, před hradbou udusaná hlína
+    Art.rr(cx, BX - 8, BY - 8, RCOLS * CELL + 16, ROWS * CELL + 16, 18); cx.fillStyle = 'rgba(90,70,50,.28)'; cx.fill();
+    Art.rr(cx, MX - 8, BY - 8, MCOLS * CELL + 16, ROWS * CELL + 16, 18); cx.fillStyle = 'rgba(120,80,40,.32)'; cx.fill();
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const x = BX + c * CELL, y = BY + r * CELL;
-      Art.rr(cx, x + 4, y + 4, CELL - 8, CELL - 8, 14);
-      cx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.1)'; cx.fill();
-      cx.lineWidth = 2; cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.stroke();
+      cx.drawImage(Art.tile(isMeleeCol(c), CELL, (r * 3 + c) % 4), cellX(c), BY + r * CELL);
     }
+    // kůly před mečovníky
+    for (let r = 0; r < ROWS; r++) { const sx = MX + MCOLS * CELL + 6, sy = BY + r * CELL + 30; cx.fillStyle = '#6b4423'; cx.strokeStyle = '#1f1320'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(sx, sy + 30); cx.lineTo(sx + 16, sy); cx.lineTo(sx + 6, sy + 32); cx.closePath(); cx.fill(); cx.stroke(); }
+    // popisky zón
+    cx.save(); cx.font = '18px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.fillStyle = '#fff';
+    [[BX + RCOLS * CELL / 2, '🏹 ' + L('Střelci', 'Archers')], [MX + MCOLS * CELL / 2, '⚔️ ' + L('Mečovníci', 'Swordsmen')]].forEach(([x, txt]) => { cx.strokeText(txt, x, BY - 14); cx.fillText(txt, x, BY - 14); });
+    cx.restore();
     // zvýraznění možného spojení
     if (drag) {
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
         const o = B.board[r][c];
-        if (o && o !== drag.s && o.tier === drag.s.tier) {
-          const x = BX + c * CELL, y = BY + r * CELL;
+        if (o && o !== drag.s && o.tier === drag.s.tier && o.kind === drag.s.kind) {
+          const x = cellX(c), y = BY + r * CELL;
           Art.rr(cx, x + 3, y + 3, CELL - 6, CELL - 6, 14);
           cx.lineWidth = 4; cx.strokeStyle = 'rgba(120,255,160,' + (0.55 + Math.sin(t * 10) * 0.35) + ')'; cx.stroke();
         }
@@ -465,18 +537,23 @@ const Game = (() => {
     }
     // hradba
     const wh = LANE_BOT - LANE_TOP + 110;
-    cx.drawImage(Art.wall(S.walls.eq, WALL_W, wh), WALL_X, LANE_TOP - 60);
-    // cimbuří
-    for (let i = 0; i < 8; i++) { cx.fillStyle = Art.shade((WALL_SKINS.find(s => s.id === S.walls.eq) || WALL_SKINS[0]).a, -0.1); cx.fillRect(WALL_X - 4 + (i % 2) * 30, LANE_TOP - 74 + Math.floor(i / 2) * 0, 26, 18); }
+    const wimg = Art.wall(S.walls.eq, WALL_W, wh);
+    cx.drawImage(wimg, WALL_X - wimg._pad, LANE_TOP - 60 - wimg._top);
+    // praporce a pochodně na hradbě
+    Art.banner(cx, WALL_X + 8, LANE_TOP - 86, t, '#2f6fd6', '#ffd23f');
+    Art.torch(cx, WALL_X + WALL_W / 2, LANE_TOP + 110, t);
+    Art.torch(cx, WALL_X + WALL_W / 2, LANE_BOT - 30, t + 1.3);
     // věže
     if (upLv('tower') > 0) [LANE_TOP - 20, LANE_BOT - 40].forEach(ty => { Art.rr(cx, WALL_X - 6, ty - 26, WALL_W + 12, 40, 6); cx.fillStyle = '#6b5a4a'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1b1420'; cx.stroke(); cx.fillStyle = '#c23a3a'; cx.beginPath(); cx.moveTo(WALL_X - 8, ty - 26); cx.lineTo(WALL_X + WALL_W / 2, ty - 52); cx.lineTo(WALL_X + WALL_W + 8, ty - 26); cx.closePath(); cx.fill(); cx.stroke(); });
     // hrdina na hradbě
     const hero = HEROES.find(h => h.id === S.hero);
     if (hero) {
-      cx.save(); cx.translate(WALL_X + WALL_W / 2, LANE_TOP + (LANE_BOT - LANE_TOP) / 2 - 30 + Math.sin(t * 2) * 2);
-      Art.ell(cx, 0, 0, 26, 26); cx.fillStyle = hero.col; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.stroke();
-      cx.font = '28px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(hero.icon, 0, 2);
-      cx.restore();
+      const hy = LANE_TOP + (LANE_BOT - LANE_TOP) / 2 - 20;
+      Art.glow(cx, WALL_X + WALL_W / 2, hy - 30, 44, hero.col, 0.35);
+      const himg = Art.soldier([6, 7, 9, 11][hero.rar], ['classic', 'forest', 'royal', 'inferno'][hero.rar], 220, hero.pas === 'rate' || hero.pas === 'crit' ? 'ranged' : 'melee');
+      cx.drawImage(himg, WALL_X + WALL_W / 2 - 50, hy - 92 + Math.sin(t * 2) * 1.5, 100, 100);
+      cx.save(); cx.font = '15px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.fillStyle = '#ffe27a';
+      cx.strokeText(N(hero), WALL_X + WALL_W / 2, hy + 16); cx.fillText(N(hero), WALL_X + WALL_W / 2, hy + 16); cx.restore();
     }
     // štít
     if (B.shield > 0) {
@@ -510,8 +587,16 @@ const Game = (() => {
   }
 
   function drawSoldier(s, p, t, set, scale = 1) {
-    const sz = 92;
-    const sp = Art.soldier(s.tier, set, sz * 2);
+    const sz = 104;
+    const sp = Art.soldier(s.tier, set, sz * 2, s.kind);
+    if (s.down > 0) {
+      // omráčený mečovník – leží, za chvíli vstane
+      cx.save(); cx.translate(p.x, p.y + 10); cx.rotate(-1.35); cx.globalAlpha = 0.55; cx.filter = 'grayscale(1)';
+      cx.drawImage(sp, -sz / 2, -sz / 2, sz, sz); cx.restore();
+      cx.save(); cx.font = '800 16px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.fillStyle = '#ffd75a';
+      cx.strokeText('💫 ' + Math.ceil(s.down) + 's', p.x, p.y - 30); cx.fillText('💫 ' + Math.ceil(s.down) + 's', p.x, p.y - 30); cx.restore();
+      return;
+    }
     const pop = s.pop < 1 ? 0.6 + 0.4 * easeBack(s.pop) : 1;
     const bob = Math.sin(t * 3 + s.bob) * 1.5;
     const kick = s.kick > 0 ? -4 : 0;
@@ -521,7 +606,7 @@ const Game = (() => {
     cx.fillStyle = Art.TIER_BASE[s.tier]; cx.globalAlpha = 0.85;
     Art.ell(cx, 0, 26, 30 * scale, 9 * scale); cx.fill(); cx.globalAlpha = 1;
     cx.scale(pop * scale, pop * scale);
-    cx.drawImage(sp, -sz / 2 + kick, -sz / 2 - 14 + bob, sz, sz);
+    cx.drawImage(sp, -sz / 2 + kick, -sz / 2 - 18 + bob, sz, sz);
     // odznak úrovně
     cx.restore();
     cx.save(); cx.translate(p.x - 28 * scale, p.y - 36 * scale);
@@ -529,11 +614,18 @@ const Game = (() => {
     cx.font = '900 15px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
     cx.fillText(String(s.tier + 1), 0, 1);
     cx.restore();
+    // životy mečovníka
+    if (s.kind === 'melee' && s.hp < s.hpMax) {
+      const w = 54, pr = Math.max(0, s.hp / s.hpMax);
+      Art.rr(cx, p.x - w / 2, p.y + 34, w, 8, 4); cx.fillStyle = 'rgba(27,20,32,.85)'; cx.fill();
+      Art.rr(cx, p.x - w / 2 + 1.5, p.y + 35.5, (w - 3) * pr, 5, 3); cx.fillStyle = pr > 0.4 ? '#5be06f' : '#ff8a3d'; cx.fill();
+    }
+    if (s.hurt > 0) s.hurt -= 0.016;
   }
   function easeBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 
   function drawDemon(m, t) {
-    const size = m.size * 2.1;
+    const size = m.size * 2.35;
     const img = Art.demon(m.type, m.tint, 200);
     cx.save();
     cx.translate(m.x + (m.lunge > 0 ? -8 : 0), m.y + (m.d.fly ? Math.sin(m.wob) * 6 - 20 : Math.abs(Math.sin(m.wob)) * -3));
@@ -594,6 +686,10 @@ const Game = (() => {
       case 'dust': case 'spark':
         cx.globalAlpha = 1 - p; f.parts.forEach(q => { cx.fillStyle = f.kind === 'spark' ? '#d6f3ff' : '#c9b89a'; Art.ell(cx, f.x + q.vx * p * 0.3, f.y + q.vy * p * 0.3, q.r, q.r); cx.fill(); });
         break;
+      case 'slashfx':
+        cx.globalAlpha = 1 - p; cx.strokeStyle = '#ffffff'; cx.lineWidth = 6 * (1 - p) + 1;
+        cx.beginPath(); cx.arc(f.x, f.y, 26 + p * 10, -2.2 + p, -0.4 + p); cx.stroke();
+        break;
       case 'heal':
         cx.globalAlpha = 1 - p; cx.fillStyle = '#7dffb0'; cx.font = '900 22px system-ui'; cx.textAlign = 'center'; cx.fillText('+', f.x, f.y - p * 30);
         break;
@@ -623,7 +719,7 @@ const Game = (() => {
       const s = B.board[r][c]; if (!s) continue;
       for (let r2 = 0; r2 < ROWS; r2++) for (let c2 = 0; c2 < COLS; c2++) {
         if (r2 === r && c2 === c) continue;
-        const o = B.board[r2][c2]; if (o && o.tier === s.tier) { a = cellPos(r, c); b = cellPos(r2, c2); break outer; }
+        const o = B.board[r2][c2]; if (o && o.tier === s.tier && o.kind === s.kind) { a = cellPos(r, c); b = cellPos(r2, c2); break outer; }
       }
     }
     if (!a) return;
@@ -645,6 +741,40 @@ const Game = (() => {
     ui.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
   }
 
+  /* ---------- scéna v menu (lobby) ---------- */
+  let menu = null, menuRaf = 0;
+  function menuScene(on, world = 0, full = true) {
+    menu = on ? { world, full } : null;
+    cancelAnimationFrame(menuRaf);
+    if (menu) { const f = t => { if (!menu) return; drawMenu(t / 1000); menuRaf = requestAnimationFrame(f); }; menuRaf = requestAnimationFrame(f); }
+  }
+  function drawMenu(t) {
+    cx.save();
+    cx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+    cx.drawImage(Art.background(menu.world, W, H), 0, 0);
+    if (menu.full) {
+      // hradba vlevo
+      const wimg = Art.wall(S.walls.eq, 150, 430);
+      cx.drawImage(wimg, 40 - wimg._pad, 230 - wimg._top);
+      Art.banner(cx, 70, 200, t, '#2f6fd6', '#ffd23f'); Art.banner(cx, 150, 200, t + 0.7, '#c62f3a', '#ffffff');
+      Art.torch(cx, 70, 330, t); Art.torch(cx, 160, 330, t + 1.1);
+      // armáda na kopci
+      const army = [[11, 'melee', 640, 400, 1.45], [8, 'ranged', 520, 380, 1.1], [9, 'melee', 760, 380, 1.1], [5, 'ranged', 430, 410, 1.0], [6, 'melee', 850, 410, 1.0], [2, 'ranged', 340, 380, 0.8], [3, 'melee', 935, 385, 0.8]];
+      army.sort((a, b) => a[3] - b[3]).forEach(([tier, kind, x, y, sc]) => {
+        const sz = 150 * sc, img = Art.soldier(tier, (S.skins[tier] && S.skins[tier].eq) || 'classic', 300, kind);
+        const bob = Math.sin(t * 2 + x) * 2;
+        cx.drawImage(img, x - sz / 2, y - sz + 20 + bob, sz, sz);
+      });
+      // démoni v dálce
+      [['boss', 1130, 420, 1.2], ['brute', 1040, 440, 0.8], ['imp', 1215, 470, 0.6], ['flyer', 1060, 270, 0.6]].forEach(([ty, x, y, sc]) => {
+        const sz = 150 * sc, img = Art.demon(ty, null, 300);
+        cx.drawImage(img, x - sz / 2, y - sz * 0.92 + Math.sin(t * 3 + x) * 3, sz, sz);
+      });
+      Art.glow(cx, 1130, 360, 160, '#ff3d1f', 0.18 + Math.sin(t * 2) * 0.05);
+    }
+    cx.restore();
+  }
+
   function init() {
     cv = document.getElementById('cv'); cx = cv.getContext('2d');
     cv.addEventListener('pointerdown', onDown);
@@ -655,5 +785,5 @@ const Game = (() => {
     resize();
   }
 
-  return { init, start, stop, buy, mergeAll, canMerge, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
+  return { menuScene, init, start, stop, buy, mergeAll, canMerge, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
 })();

@@ -19,6 +19,23 @@ const TIERS = [
   { en: 'Dragon Lord',  cs: 'Dračí lord',    dmg: 17500, rate: 1.25, proj: 'dragon', weapon: 'dragonlance' }
 ];
 
+/* Dvě větve vojáků: mečovníci (krátký dosah, stojí před hradbou a zastaví démony)
+   a střelci (dlouhý dosah, za hradbou). Síla podle úrovně je v TIERS. */
+const MELEE = [
+  { en: 'Militia', cs: 'Domobranec', w: 0 }, { en: 'Swordsman', cs: 'Mečovník', w: 3 }, { en: 'Knight', cs: 'Rytíř', w: 3 },
+  { en: 'Champion', cs: 'Šampion', w: 5 }, { en: 'Paladin', cs: 'Paladin', w: 5 }, { en: 'Templar', cs: 'Templář', w: 7 },
+  { en: 'Warlord', cs: 'Vojevůdce', w: 7 }, { en: 'Crusader', cs: 'Křižák', w: 7 }, { en: 'Frost Knight', cs: 'Mrazivý rytíř', w: 8 },
+  { en: 'Flame Knight', cs: 'Ohnivý rytíř', w: 9 }, { en: 'Storm Knight', cs: 'Bouřný rytíř', w: 9 }, { en: 'Dragon Knight', cs: 'Dračí rytíř', w: 11 }
+];
+const RANGED = [
+  { en: 'Hunter', cs: 'Lovec', w: 2, proj: 'stone' }, { en: 'Archer', cs: 'Lučištník', w: 2, proj: 'arrow' }, { en: 'Longbowman', cs: 'Dlouholukař', w: 2, proj: 'arrow' },
+  { en: 'Crossbowman', cs: 'Kušiník', w: 4, proj: 'bolt' }, { en: 'Arbalest', cs: 'Arbalestník', w: 4, proj: 'bolt' }, { en: 'Battle Mage', cs: 'Bitevní mág', w: 6, proj: 'orb' },
+  { en: 'Ranger', cs: 'Hraničář', w: 2, proj: 'arrow' }, { en: 'Holy Archer', cs: 'Svatý lučištník', w: 2, proj: 'holy' }, { en: 'Frost Mage', cs: 'Mrazivý mág', w: 6, proj: 'ice' },
+  { en: 'Fire Mage', cs: 'Ohnivý mág', w: 6, proj: 'fire' }, { en: 'Storm Mage', cs: 'Mág bouří', w: 10, proj: 'bolt2' }, { en: 'Dragon Archer', cs: 'Dračí lučištník', w: 4, proj: 'dragon' }
+];
+TIERS.forEach((T, i) => { T.en = MELEE[i].en + ' / ' + RANGED[i].en; T.cs = MELEE[i].cs + ' / ' + RANGED[i].cs; });
+function unitName(kind, tier) { return N((kind === 'melee' ? MELEE : RANGED)[tier]); }
+
 /* Skiny: pro každý typ vojáka 5 variant (barvy brnění, pláště, chocholu) */
 const SKIN_SETS = [
   { id: 'classic', en: 'Classic',   cs: 'Klasika',   rar: 0, armor: '#b9c3cf', cloth: '#2f6fd6', plume: '#e8473c', skin: '#f3c9a0' },
@@ -93,7 +110,7 @@ const DEMONS = {
   flyer:  { en: 'Bat',      hp: 0.8, spd: 64, dmg: 6,  size: 24, gold: 1.2, col: '#7a3bd1', fly: true },
   shaman: { en: 'Shaman',   hp: 1.6, spd: 38, dmg: 7,  size: 30, gold: 2.0, col: '#2fae8a', heal: true },
   shield: { en: 'Shieldbearer', hp: 2.4, spd: 34, dmg: 10, size: 34, gold: 1.8, col: '#5b6170', armor: 0.5 },
-  boss:   { en: 'Boss',     hp: 40,  spd: 22, dmg: 60, size: 72, gold: 25,  col: '#5a0d12', boss: true }
+  boss:   { en: 'Boss',     hp: 28,  spd: 22, dmg: 45, size: 72, gold: 25,  col: '#5a0d12', boss: true }
 };
 
 /* Schopnosti */
