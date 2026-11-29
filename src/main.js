@@ -22,7 +22,8 @@
   // klávesy na PC
   window.addEventListener('keydown', e => {
     if (!Game.B || Game.B.over) return;
-    if (e.code === 'Space') { e.preventDefault(); Game.buy(); }
+    if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); Game.buy('ranged'); }
+    if (e.code === 'KeyQ') Game.buy('melee');
     const n = +e.key; if (n >= 1 && n <= 4) Game.useAbility(n - 1);
     if (e.code === 'Escape' || e.code === 'KeyP') document.getElementById('bpause') && document.getElementById('bpause').click();
   });

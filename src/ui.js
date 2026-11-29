@@ -495,13 +495,15 @@ const UI = (() => {
         <button class="ib" id="bspeed" aria-label="speed">▶ ×1</button>
       </div>
       <div class="bt-bot">
-        <button class="buy" id="bbuy"><i>➕</i><span>${L('Naverbovat', 'Recruit')}</span><b id="bcost">🪙 10</b></button>
+        <button class="buy" id="bbuyM"><img src="${Art.soldier(1, S.skins[1].eq, 120, 'melee').toDataURL()}" width="66" height="66" alt=""><span>${L('Mečovník', 'Swordsman')}</span><b class="bcost">🪙 10</b></button>
+        <button class="buy" id="bbuyR"><img src="${Art.soldier(1, S.skins[1].eq, 120, 'ranged').toDataURL()}" width="66" height="66" alt=""><span>${L('Lučištník', 'Archer')}</span><b class="bcost">🪙 10</b></button>
         <button class="merge" id="bmerge"><i>⚡</i><span>${L('Spojit vše', 'Merge all')}</span></button>
         <button class="autom" id="bauto" aria-pressed="false"><i>🔁</i><span>Auto</span></button>
         <div class="abils">${ABILITIES.map((a, i) => `<button class="ab" data-ab="${i}"><i>${a.icon}</i><span>${N(a)}</span><em></em></button>`).join('')}</div>
       </div>
       <div id="banner" class="banner hide"></div>`;
-    $('#bbuy').onclick = () => { Audio2.unlock(); Game.buy(); };
+    $('#bbuyM').onclick = () => { Audio2.unlock(); Game.buy('melee'); };
+    $('#bbuyR').onclick = () => { Audio2.unlock(); Game.buy('ranged'); };
     $('#bmerge').onclick = () => { Audio2.unlock(); Game.mergeAll(); };
     $('#bauto').onclick = () => { S.autoMerge = !S.autoMerge; save(); syncAuto(); if (S.autoMerge) Game.mergeAll(); };
     syncAuto();
@@ -517,8 +519,8 @@ const UI = (() => {
     const set = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; const e = document.getElementById(id); if (e) e.textContent = v; } };
     set('coins', fmt(B.coins));
     const cost = Game.buyCost();
-    set('bcost', '🪙 ' + fmt(cost));
-    const bb = document.getElementById('bbuy'); if (bb) bb.classList.toggle('cant', B.coins < cost);
+    if (hudCache.bcost !== cost) { hudCache.bcost = cost; document.querySelectorAll('.bcost').forEach(e => e.textContent = '🪙 ' + fmt(cost)); }
+    document.querySelectorAll('.buy').forEach(bb => bb.classList.toggle('cant', B.coins < cost));
     set('wave', B.endless ? '♾️ ' + L('Vlna ', 'Wave ') + B.wave : L('Vlna ', 'Wave ') + Math.max(1, B.wave) + '/10');
     battleTick(B);
   }
@@ -536,17 +538,18 @@ const UI = (() => {
       const em = x.querySelector('em'); const v = cd > 0 ? Math.ceil(cd) + 's' : '';
       if (em.textContent !== v) em.textContent = v;
     });
-    const bb = document.getElementById('bbuy'); if (bb) { const c = Game.buyCost(); bb.classList.toggle('cant', B.coins < c); }
+    { const c = Game.buyCost(); document.querySelectorAll('.buy').forEach(bb => bb.classList.toggle('cant', B.coins < c)); }
     const cn = document.getElementById('coins'); if (cn && hudCache.coins !== fmt(B.coins)) { hudCache.coins = fmt(B.coins); cn.textContent = hudCache.coins; }
     // tutoriál – šipka na tlačítko verbování
-    const bbt = document.getElementById('bbuy'); if (bbt) bbt.classList.toggle('hint', S.tutorial === 0 || (S.tutorial === 2 && B.wave < 2));
+    const bbt = document.getElementById('bbuyR'); if (bbt) bbt.classList.toggle('hint', S.tutorial === 0);
+    const bbm = document.getElementById('bbuyM'); if (bbm) bbm.classList.toggle('hint', S.tutorial === 2 && B.wave < 3);
   }
   function banner(txt, boss) {
     const b = document.getElementById('banner'); if (!b) return;
     b.textContent = txt; b.className = 'banner' + (boss ? ' boss' : '');
     clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('hide'), 1600);
   }
-  function flash(id) { const e = document.getElementById(id === 'buy' ? 'bbuy' : id); if (e) { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); } }
+  function flash(id) { document.querySelectorAll(id === 'buy' ? '.buy' : '#' + id).forEach(e => { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }); }
 
   function pauseMenu() {
     Game.pause(true);

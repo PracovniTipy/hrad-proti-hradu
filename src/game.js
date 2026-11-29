@@ -27,7 +27,7 @@ const Game = (() => {
      určuje rel(L): uvnitř světa roste, každý svět přidá. Vylepšení a hrdinové
      dávají hráči náskok. */
   function lvlScale(L) { return Math.pow(1.12, L - 1); }
-  function rel(L) { return (L <= 5 ? [0.4, 0.5, 0.62, 0.75, 0.88][L - 1] : 1) * (1 + 0.05 * ((L - 1) % LEVELS_PER_WORLD) + 0.08 * Math.floor((L - 1) / LEVELS_PER_WORLD)); }
+  function rel(L) { return (L <= 5 ? [0.4, 0.5, 0.56, 0.68, 0.82][L - 1] : 1) * (1 + 0.05 * ((L - 1) % LEVELS_PER_WORLD) + 0.08 * Math.floor((L - 1) / LEVELS_PER_WORLD)); }
   function lvlHp(L) { return 34 * lvlScale(L) * rel(L); }
   function waveMul(w) { return Math.pow(1.29, w - 1); }
   function endlessMul(w) { return Math.pow(1.2, w - 1); }
@@ -88,15 +88,14 @@ const Game = (() => {
     return e;
   }
 
-  function buy() {
+  function buy(want) {
     if (!B || B.over) return;
     const cost = buyCost();
     // naverbuje se buď mečovník (před hradbu), nebo lučištník (za hradbu)
-    let kind = Math.random() < 0.5 ? 'melee' : 'ranged';
-    if (B.buys < 2 && S.tutorial < 2) kind = 'ranged';
-    let e = emptyCells(kind);
-    if (!e.length) { kind = kind === 'melee' ? 'ranged' : 'melee'; e = emptyCells(kind); }
-    if (!e.length) { UI.toast(L('Deska je plná – spoj vojáky!', 'Board is full – merge soldiers!')); Audio2.play('error'); return; }
+    // hráč si vybírá: mečovník (před hradbu) nebo lučištník (za hradbu)
+    const kind = want === 'melee' ? 'melee' : 'ranged';
+    const e = emptyCells(kind);
+    if (!e.length) { UI.toast(kind === 'melee' ? L('Před hradbou není místo – spoj mečovníky!', 'No room in front of the wall – merge swordsmen!') : L('Za hradbou není místo – spoj lučištníky!', 'No room behind the wall – merge archers!')); Audio2.play('error'); return; }
     if (B.coins < cost) { Audio2.play('error'); UI.flash('buy'); return; }
     B.coins -= cost; B.buys++;
     // mečovníci co nejvíc vpředu, střelci blízko hradby; prostřední řady přednostně

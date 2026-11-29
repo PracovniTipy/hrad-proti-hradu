@@ -416,3 +416,14 @@ small{font-family:system-ui,sans-serif;font-weight:700}
 .it{background:linear-gradient(#7a5a3a,#4a2e18)}
 #reward{background:radial-gradient(rgba(120,70,20,.75),rgba(10,5,2,.94))}
 .rbox h2{color:#ffe08a}
+
+/* dvě tlačítka verbování */
+.buy{width:200px;height:96px;grid-template-columns:62px 1fr;padding:0 10px 0 6px;gap:0 4px}
+.buy img{grid-row:span 2;width:66px;height:66px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.buy span{font-size:19px;white-space:nowrap}
+.buy b{font-size:19px}
+#bbuyR{background:linear-gradient(#7cc8ff,#2f7bd6);box-shadow:inset 0 0 0 3px #ffe08a,0 7px 0 #1a4a8a,0 7px 0 4px var(--ink)}
+.bt-bot{gap:12px;padding:10px 18px 14px}
+.merge{width:130px}.autom{width:88px}
+.abils{gap:10px}
+.ab{width:96px;height:96px}
