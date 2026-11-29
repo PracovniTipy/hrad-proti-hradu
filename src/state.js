@@ -210,8 +210,7 @@ function openChest(type, silent) {
     const set = pick(sets.length ? sets : SKIN_SETS.slice(1));
     const roll = Math.random();
     if (roll < 0.7) got.push(unlockSkin(set.id, rndi(0, Math.min(TIERS.length - 1, S.stats.maxTier + 1)), Math.random() < 0.5 ? 'melee' : 'ranged'));
-    else if (roll < 0.85) { const w = pick(WALL_SKINS.slice(1)); got.push(grant({ wall: w.id })[0]); }
-    else { const f = pick(MERGE_FX.slice(1)); got.push(grant({ fx: f.id })[0]); }
+    else { const w = pick(WALL_SKINS.slice(1)); got.push(grant({ wall: w.id })[0]); }
   }
   save();
   return got;

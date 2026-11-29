@@ -691,7 +691,7 @@ function bpReward(lv, premium) {
   if (lv === 25) return { skin: 'dragon:9:melee' };
   if (lv === 35) return { skin: 'dragon:9:ranged' };
   if (lv === 40) return { wall: 'obsid' };
-  if (lv === 15) return { fx: 'void' };
+  if (lv === 15) return { wall: 'jade' };
   if (lv % 10 === 0) return { chest: 'legend' };
   if (lv % 5 === 0) return { chest: 'gold' };
   if (lv % 2 === 0) return { gems: 30 };
@@ -925,8 +925,7 @@ function openChest(type, silent) {
     const set = pick(sets.length ? sets : SKIN_SETS.slice(1));
     const roll = Math.random();
     if (roll < 0.7) got.push(unlockSkin(set.id, rndi(0, Math.min(TIERS.length - 1, S.stats.maxTier + 1)), Math.random() < 0.5 ? 'melee' : 'ranged'));
-    else if (roll < 0.85) { const w = pick(WALL_SKINS.slice(1)); got.push(grant({ wall: w.id })[0]); }
-    else { const f = pick(MERGE_FX.slice(1)); got.push(grant({ fx: f.id })[0]); }
+    else { const w = pick(WALL_SKINS.slice(1)); got.push(grant({ wall: w.id })[0]); }
   }
   save();
   return got;
@@ -3426,7 +3425,7 @@ const UI = (() => {
     },
 
     collection() {
-      const tab = tabState.coll;
+      const tab = tabState.coll === 'fx' ? 'soldiers' : tabState.coll;
       let body = '';
       if (tab === 'soldiers') {
         const t0 = tabState.collTier, kd = tabState.collKind || 'melee', st = skinOf(kd, t0);
@@ -3446,7 +3445,7 @@ const UI = (() => {
         body = `<div class="grid5">${FRAMES.map(s => cosm('frames', s, `<div class="frprev" style="--fr:${s.c}">${AVATARS[S.avatar]}</div>`)).join('')}</div>
           <h3 class="ctitle">${L('Ikona profilu', 'Profile icon')}</h3><div class="avs">${AVATARS.map((a, i) => `<button class="${S.avatar === i ? 'on' : ''}" data-act="avatar" data-arg="${i}">${a}</button>`).join('')}</div>`;
       }
-      const tabs = [['soldiers', '⚔️', L('Vojáci', 'Soldiers')], ['walls', '🏰', L('Hradby', 'Walls')], ['fx', '✨', L('Efekty', 'Effects')], ['frames', '🖼️', L('Rámečky', 'Frames')]];
+      const tabs = [['soldiers', '⚔️', L('Vojáci', 'Soldiers')], ['walls', '🏰', L('Hradby', 'Walls')], ['frames', '🖼️', L('Rámečky', 'Frames')]];
       return topbar() + `<div class="panel"><div class="tabs">${tabs.map(([id, ic, n]) => `<button class="${tab === id ? 'on' : ''}" data-act="collTab" data-arg="${id}">${ic} ${n}</button>`).join('')}</div>${body}</div>` + nav('collection');
     },
 

@@ -180,7 +180,7 @@ const UI = (() => {
     },
 
     collection() {
-      const tab = tabState.coll;
+      const tab = tabState.coll === 'fx' ? 'soldiers' : tabState.coll;
       let body = '';
       if (tab === 'soldiers') {
         const t0 = tabState.collTier, kd = tabState.collKind || 'melee', st = skinOf(kd, t0);
@@ -200,7 +200,7 @@ const UI = (() => {
         body = `<div class="grid5">${FRAMES.map(s => cosm('frames', s, `<div class="frprev" style="--fr:${s.c}">${AVATARS[S.avatar]}</div>`)).join('')}</div>
           <h3 class="ctitle">${L('Ikona profilu', 'Profile icon')}</h3><div class="avs">${AVATARS.map((a, i) => `<button class="${S.avatar === i ? 'on' : ''}" data-act="avatar" data-arg="${i}">${a}</button>`).join('')}</div>`;
       }
-      const tabs = [['soldiers', '⚔️', L('Vojáci', 'Soldiers')], ['walls', '🏰', L('Hradby', 'Walls')], ['fx', '✨', L('Efekty', 'Effects')], ['frames', '🖼️', L('Rámečky', 'Frames')]];
+      const tabs = [['soldiers', '⚔️', L('Vojáci', 'Soldiers')], ['walls', '🏰', L('Hradby', 'Walls')], ['frames', '🖼️', L('Rámečky', 'Frames')]];
       return topbar() + `<div class="panel"><div class="tabs">${tabs.map(([id, ic, n]) => `<button class="${tab === id ? 'on' : ''}" data-act="collTab" data-arg="${id}">${ic} ${n}</button>`).join('')}</div>${body}</div>` + nav('collection');
     },
 

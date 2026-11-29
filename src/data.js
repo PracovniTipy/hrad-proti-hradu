@@ -217,7 +217,7 @@ function bpReward(lv, premium) {
   if (lv === 25) return { skin: 'dragon:9:melee' };
   if (lv === 35) return { skin: 'dragon:9:ranged' };
   if (lv === 40) return { wall: 'obsid' };
-  if (lv === 15) return { fx: 'void' };
+  if (lv === 15) return { wall: 'jade' };
   if (lv % 10 === 0) return { chest: 'legend' };
   if (lv % 5 === 0) return { chest: 'gold' };
   if (lv % 2 === 0) return { gems: 30 };
