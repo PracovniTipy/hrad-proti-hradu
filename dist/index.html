@@ -1,0 +1,2764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#11152b">
+<title>Castle Merge: Demon Siege</title>
+<meta name="description" content="Merge soldiers, defend your castle wall and defeat the Demon King! A merge tower-defense game by BrosWars Studio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>:root{
+  --ink:#1b1420; --navy:#1d2448; --navy2:#2a3466; --panel:#232c58; --line:#3b4a8a;
+  --ok:#3fcf5e; --ok2:#2a9e45; --gem:#a24bff; --gem2:#7a2fd6; --ad:#ff8a1f; --ad2:#d9620a; --no:#e0443a; --no2:#a82a22;
+  --gold:#ffcf3f; --txt:#ffffff; --mut:#c3cbe8;
+  --font:'Lilita One', 'Trebuchet MS', system-ui, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#0d0f1d;overflow:hidden;touch-action:none;font-family:var(--font);color:var(--txt)}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
+#ui{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;pointer-events:none}
+#ui > *{pointer-events:auto}
+.hide{display:none!important}
+button{font-family:var(--font);color:#fff;border:0;cursor:pointer;background:none}
+button:disabled{cursor:default}
+h1,h2,h3,h4{margin:0;font-weight:400;letter-spacing:.5px;text-shadow:0 3px 0 var(--ink)}
+small{font-family:system-ui,sans-serif;font-weight:700}
+
+/* --- obrazovky --- */
+#screen{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#3a4fa0 0%,#1d2448 55%,#11152b 100%);overflow:hidden}
+#screen::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 18px,transparent 18px 36px);pointer-events:none}
+.top{position:absolute;left:0;right:0;top:0;height:72px;display:flex;align-items:center;gap:14px;padding:10px 18px;z-index:5}
+.prof{display:flex;align-items:center;gap:10px;margin-right:auto;text-align:left}
+.prof .av{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:30px;background:var(--navy2);border:4px solid var(--fr,#8a5a2b);box-shadow:0 4px 0 var(--ink)}
+.prof .pn{font-size:20px;text-shadow:0 2px 0 var(--ink);display:flex;flex-direction:column;line-height:1.05}
+.prof .pn small{font-size:13px;color:var(--mut)}
+.cur{display:flex;align-items:center;gap:6px;background:rgba(10,12,30,.6);border:3px solid var(--ink);border-radius:30px;padding:4px 6px 4px 12px;min-width:150px;font-size:22px}
+.cur b{flex:1;font-weight:400;text-shadow:0 2px 0 var(--ink)}
+.plus{width:30px;height:30px;border-radius:50%;background:var(--ok);border:3px solid var(--ink);font-size:22px;line-height:18px;box-shadow:0 3px 0 var(--ok2)}
+.ib{width:52px;height:52px;border-radius:14px;background:var(--navy2);border:3px solid var(--ink);font-size:26px;box-shadow:0 4px 0 var(--ink)}
+.ib:active,.btn:active,.sbtn:active,.play:active,.buy:active,.ab:active{transform:translateY(3px);box-shadow:none}
+
+.nav{position:absolute;left:0;right:0;bottom:0;height:86px;display:flex;justify-content:center;gap:6px;padding:8px 18px 10px;background:linear-gradient(transparent,rgba(5,6,15,.85) 40%);z-index:5}
+.nav button{position:relative;width:150px;border-radius:18px 18px 12px 12px;background:var(--navy2);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px}
+.nav button i{font-style:normal;font-size:30px;line-height:1}
+.nav button.on{background:linear-gradient(#ffd75a,#f4a521);color:var(--ink);transform:translateY(-8px);text-shadow:none}
+.nav em,.sbtn em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--no);border:2px solid var(--ink);font-style:normal;font-size:13px;display:grid;place-items:center;font-family:system-ui;font-weight:900}
+.nav em:empty,.sbtn em:empty{display:none}
+
+/* --- lobby --- */
+.home{position:absolute;inset:72px 0 86px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.side{display:flex;flex-direction:column;gap:12px;z-index:2}
+.sbtn{position:relative;width:92px;height:84px;border-radius:18px;background:linear-gradient(#3a4a96,#273370);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px}
+.sbtn i{font-style:normal;font-size:34px;line-height:1.05}
+.sbtn.hot{background:linear-gradient(#ff8a3d,#e0443a);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+.world-name{font-size:22px;color:var(--mut);text-shadow:0 2px 0 var(--ink)}
+.hero-pod{position:relative;width:520px;height:230px;display:flex;align-items:flex-end;justify-content:center}
+.hero-pod::before{content:"";position:absolute;bottom:4px;width:470px;height:70px;border-radius:50%;background:radial-gradient(#5fae4a,#3f8a35 60%,transparent 70%)}
+.lineup{position:relative;display:flex;gap:4px;align-items:flex-end}
+.lineup img{width:118px;height:118px}
+.lineup img:nth-child(2),.lineup img:nth-child(3){width:138px;height:138px}
+.hero-ic{position:absolute;top:0;right:40px;width:70px;height:70px;border-radius:50%;background:var(--c);border:4px solid var(--ink);display:grid;place-items:center;font-size:38px;box-shadow:0 5px 0 var(--ink)}
+.play{width:360px;height:96px;border-radius:24px;background:linear-gradient(#5be06f,#2fae4a);border:4px solid var(--ink);box-shadow:0 8px 0 var(--ok2),0 8px 0 4px var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:pulse 2s infinite}
+.play span{font-size:48px;line-height:1;text-shadow:0 4px 0 var(--ink)}
+.play small{font-size:16px}
+.row2{display:flex;gap:12px;justify-content:center}
+.btn2{height:56px;padding:0 22px;border-radius:16px;background:linear-gradient(#3a4a96,#273370);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);font-size:22px;display:flex;align-items:center;gap:8px}
+.btn2 small{font-size:12px;color:var(--mut)}
+.offline{padding:8px 18px;border-radius:14px;background:rgba(10,12,30,.7);border:3px solid var(--ink);font-size:18px}
+
+/* --- panely --- */
+.panel{position:absolute;inset:72px 0 86px;overflow-y:auto;overflow-x:hidden;padding:6px 26px 30px;touch-action:pan-y;scrollbar-width:thin}
+.panel h2{font-size:32px;margin:4px 0 12px}
+.card{position:relative;background:linear-gradient(var(--navy2),var(--panel));border:3px solid var(--ink);border-radius:18px;padding:12px;box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.card h3{font-size:22px}.card h4{font-size:18px}
+.card p{margin:0;font-family:system-ui,sans-serif;font-weight:700;font-size:14px;color:var(--mut)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.ui-ic{font-size:46px}
+.bar{position:relative;width:100%;height:20px;border-radius:10px;background:rgba(0,0,0,.45);border:2px solid var(--ink);overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7cf08a,#2fae4a);border-radius:8px;transition:width .3s}
+.bar span{position:relative;font-size:13px;display:block;text-align:center;line-height:16px;text-shadow:0 1px 0 var(--ink)}
+.bar.wide{width:420px}
+.btn{min-height:44px;padding:6px 16px;border-radius:14px;background:linear-gradient(#4a5bb0,#323f86);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.sm{min-height:36px;font-size:15px;padding:4px 12px}
+.btn.big{min-height:60px;font-size:24px;padding:8px 26px}
+.btn.ok{background:linear-gradient(#5be06f,#2fae4a);box-shadow:0 4px 0 var(--ok2),0 4px 0 3px var(--ink)}
+.btn.gem{background:linear-gradient(#c27bff,#8a3be0)}
+.btn.ad{background:linear-gradient(#ffaa4a,#ff7a1f)}
+.btn.no{background:linear-gradient(#ff6a5a,#d0342a)}
+.btn.off,.btn:disabled{background:#4a4f66;color:#a9aec4;box-shadow:0 4px 0 var(--ink)}
+.btn.next{margin-top:10px;background:linear-gradient(#ffd75a,#f4a521);color:var(--ink);text-shadow:none}
+.note{font-family:system-ui,sans-serif;font-weight:700;color:var(--mut);font-size:14px;text-align:center;margin:14px 0 0}
+.tag{display:inline-block;padding:3px 10px;border-radius:10px;background:var(--ok);border:2px solid var(--ink);font-size:14px}
+.tag.big{font-size:20px;padding:6px 14px}
+.rar{color:var(--r,#ccc);text-shadow:0 1px 0 var(--ink)}
+
+.card.hero{border-color:var(--ink);--h:#000}
+.card.hero.eq{outline:4px solid var(--ok);outline-offset:-2px}
+.card.hero.lock{filter:grayscale(.85) brightness(.75)}
+.hport{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5,transparent 40%),var(--c);border:4px solid var(--r);display:grid;place-items:center;font-size:44px;box-shadow:0 4px 0 var(--ink)}
+.hrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.lockmsg{font-size:14px;color:var(--mut)}
+
+.tabs{display:flex;gap:8px;margin:4px 0 14px}
+.tabs button{padding:10px 18px;border-radius:14px;background:var(--navy2);border:3px solid var(--ink);font-size:18px;box-shadow:0 4px 0 var(--ink)}
+.tabs button.on{background:linear-gradient(#ffd75a,#f4a521);color:var(--ink)}
+.tiers{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tiers button{position:relative;flex:0 0 auto;width:72px;height:72px;border-radius:14px;background:var(--navy2);border:3px solid var(--ink)}
+.tiers button.on{background:#4a5bb0;outline:3px solid #ffd75a}
+.tiers button.dim{opacity:.5}
+.tiers b{position:absolute;left:4px;top:2px;font-size:14px;font-weight:400;text-shadow:0 2px 0 var(--ink)}
+.ctitle{font-size:22px;margin:14px 0 10px}
+.ctitle small{color:var(--mut);font-size:14px}
+.card.skin.lock .sp,.card.skin.lock .wallprev,.card.skin.lock .fxprev{filter:brightness(.45) grayscale(.6)}
+.card.skin.eq{outline:4px solid var(--ok);outline-offset:-2px}
+.wallprev{width:90px;height:70px;border-radius:8px;border:3px solid var(--ink);background:repeating-linear-gradient(0deg,var(--b) 0 3px,var(--a) 3px 22px),var(--a);background-size:100% 25px}
+.fxprev{width:80px;height:80px;border-radius:50%;background:radial-gradient(var(--a) 0 15%,transparent 16%),conic-gradient(from 0deg,var(--a),var(--b),var(--a),var(--b),var(--a))}
+.frprev{width:76px;height:76px;border-radius:16px;border:6px solid var(--fr);display:grid;place-items:center;font-size:40px;background:var(--navy)}
+.avs{display:flex;flex-wrap:wrap;gap:8px}
+.avs button{width:60px;height:60px;border-radius:14px;background:var(--navy2);border:3px solid var(--ink);font-size:32px}
+.avs button.on{outline:3px solid #ffd75a}
+
+.shop .deals{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:6px}
+.card.deal.hot{background:linear-gradient(#ff8a3d,#c2341f)}
+.dico{font-size:56px;height:90px;display:grid;place-items:center}
+.card.chestc{border-color:var(--ink)}
+.gico{font-size:44px}
+.card.gemc.best{background:linear-gradient(#7a3bd1,#4a1f9e)}
+.card.gemc.best::after{content:"BEST";position:absolute;top:-10px;right:-6px;background:var(--no);border:2px solid var(--ink);border-radius:8px;padding:2px 8px;font-size:13px}
+.bonus{color:#7cf08a}
+
+/* --- mapa --- */
+.map{position:absolute;inset:72px 0 86px;background:linear-gradient(var(--s1),var(--s2) 40%,var(--g1) 41%,var(--g2))}
+.maphead{display:flex;align-items:center;justify-content:center;gap:20px;padding-top:6px;text-align:center}
+.maphead h2{font-size:30px}.maphead small{color:#fff;text-shadow:0 2px 0 var(--ink);font-size:15px}
+.arrow{width:56px;height:56px;border-radius:50%;background:var(--navy2);border:3px solid var(--ink);font-size:24px;box-shadow:0 4px 0 var(--ink)}
+.arrow:disabled{opacity:.35}
+.path{position:absolute;left:40px;top:70px;width:1200px;height:340px;pointer-events:none}
+.path path{fill:none;stroke:rgba(255,255,255,.65);stroke-width:12;stroke-dasharray:4 22;stroke-linecap:round}
+.nodes{position:absolute;left:40px;top:70px;width:1200px;height:340px}
+.node{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:linear-gradient(#5be06f,#2fae4a);border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.node b{font-size:24px;font-weight:400;line-height:1;text-shadow:0 2px 0 var(--ink)}
+.node .st{position:absolute;bottom:-24px;font-size:16px;color:#ffd75a;text-shadow:0 2px 0 var(--ink);white-space:nowrap;letter-spacing:-1px}
+.node.lock{background:#5a6078;filter:grayscale(1)}
+.node.lock .st{display:none}
+.node.boss{width:84px;height:84px;margin:-42px 0 0 -42px;background:linear-gradient(#ff6a5a,#a82a22)}
+.node.now{animation:pulse 1.2s infinite;outline:4px solid #fff;outline-offset:3px}
+.worlddots{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.worlddots i{width:16px;height:16px;border-radius:50%;background:#fff8;border:2px solid var(--ink)}
+.worlddots i.on{background:#ffd75a;transform:scale(1.3)}
+.worlddots i.lock{background:#0005}
+
+/* --- modální okna --- */
+#modal{position:absolute;inset:0;background:rgba(5,6,15,.7);display:grid;place-items:center;z-index:20}
+.mbox{position:relative;width:860px;max-height:640px;overflow-y:auto;background:linear-gradient(#2e3a78,#1f2754);border:4px solid var(--ink);border-radius:26px;padding:22px 28px;box-shadow:0 10px 0 var(--ink);display:flex;flex-direction:column;gap:12px;align-items:stretch;touch-action:pan-y;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.mbox h2{font-size:32px;text-align:center}
+.mbox p{margin:0;text-align:center;font-family:system-ui;font-weight:700;color:var(--mut)}
+.mbox .x{position:absolute;right:14px;top:14px;width:46px;height:46px;border-radius:50%;background:var(--no);border:3px solid var(--ink);font-size:22px;box-shadow:0 3px 0 var(--ink);z-index:2}
+.mbox.pause{width:420px;align-items:center}
+.mbox.pause .btn{width:300px}
+.big-num{font-size:26px;color:#fff!important;font-family:var(--font)!important}
+.big-num b{font-size:40px;font-weight:400;color:#ffd75a}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.day{border-radius:16px;background:var(--navy2);border:3px solid var(--ink);padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:30px}
+.day small{font-size:13px;color:var(--mut)}.day b{font-size:16px;font-weight:400}
+.day.today{background:linear-gradient(#5be06f,#2fae4a);animation:pulse 1.2s infinite}
+.day.got{opacity:.45}
+.day.got::after{content:"✔";position:absolute}
+.day.big{background:linear-gradient(#a24bff,#5b2bd1)}
+.wheel-wrap{position:relative;width:300px;height:300px;margin:0 auto}
+.wheel{position:absolute;inset:0;border-radius:50%;border:8px solid var(--ink);box-shadow:0 0 0 6px #ffd75a,0 8px 0 6px var(--ink)}
+.wheel span{position:absolute;left:50%;top:50%;width:70px;margin:-12px 0 0 -35px;text-align:center;font-size:18px;text-shadow:0 2px 0 var(--ink);transform-origin:50% 50%}
+.wpin{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:40px;color:#fff;text-shadow:0 3px 0 var(--ink)}
+.quest{display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.25);border:3px solid var(--ink);border-radius:16px;padding:10px 14px}
+.quest > div:first-child,.quest.ach > div:nth-child(2){flex:1;display:flex;flex-direction:column;gap:4px;text-align:left}
+.quest b{font-size:19px;font-weight:400}
+.quest small{color:var(--mut)}
+.quest.done{opacity:.55}
+.medals{display:flex;gap:2px;font-size:24px}
+.medals i{font-style:normal;filter:grayscale(1) opacity(.35)}
+.medals i.on{filter:none}
+.achs{display:flex;flex-direction:column;gap:8px}
+.bphead{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.bphead h2{text-align:left}
+.prembox{display:flex;flex-direction:column;gap:6px}
+.bprows{display:flex;gap:8px}
+.bplabels{display:grid;grid-template-rows:24px 96px 96px;gap:8px;font-size:15px;align-items:center;flex:0 0 90px}
+.bpscroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;touch-action:pan-x;scroll-behavior:smooth}
+.bpcol{flex:0 0 84px;display:grid;grid-template-rows:24px 96px 96px;gap:8px;text-align:center}
+.bpcol > b{font-weight:400;font-size:18px}
+.bpcol.now > b{color:#ffd75a}
+.bpc{position:relative;border-radius:14px;background:var(--navy2);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.bpc i{font-style:normal;font-size:30px}
+.bpc small{font-size:12px}
+.bpc.prem{background:linear-gradient(#6a3bc4,#3d1f86)}
+.bpc.lock{opacity:.55}
+.bpc.can{background:linear-gradient(#5be06f,#2fae4a);animation:pulse 1.2s infinite}
+.bpc.got{opacity:.45}
+.bpc em{position:absolute;top:2px;right:4px;font-style:normal;font-size:14px}
+.lbl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lbl li{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.25);border:2px solid var(--ink);font-size:18px}
+.lbl li b{width:34px;font-weight:400;color:#ffd75a}
+.lbl li span{flex:1}
+.lbl li.me{background:linear-gradient(#4a5bb0,#323f86);outline:3px solid #ffd75a}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.25);border:3px solid var(--ink);border-radius:14px;font-size:20px;cursor:pointer}
+.tog input{display:none}
+.tog i{width:64px;height:34px;border-radius:17px;background:#555b75;border:3px solid var(--ink);position:relative;transition:.2s}
+.tog i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.tog input:checked + i{background:var(--ok)}
+.tog input:checked + i::after{left:33px}
+.seg{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(0,0,0,.25);border:3px solid var(--ink);border-radius:14px;font-size:20px}
+.seg span{flex:1}
+.seg button{padding:6px 14px;border-radius:10px;background:var(--navy2);border:2px solid var(--ink);font-size:16px}
+.seg button.on{background:linear-gradient(#ffd75a,#f4a521);color:var(--ink)}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:18px}
+.fld input{font:20px var(--font);padding:10px 14px;border-radius:12px;border:3px solid var(--ink);user-select:text;-webkit-user-select:text}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stats div{background:rgba(0,0,0,.25);border:2px solid var(--ink);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center}
+.stats i{font-style:normal;font-size:26px}.stats small{color:var(--mut);font-size:12px;text-align:center}.stats b{font-size:22px;font-weight:400}
+.packrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-size:44px}
+.packrow b{display:block;font-size:18px;font-weight:400}
+.tours{display:flex;flex-direction:column;gap:8px}
+
+/* výsledek */
+.mbox.result{align-items:center;width:720px}
+.mbox.result h1{font-size:64px;text-shadow:0 5px 0 var(--ink)}
+.mbox.result.win h1{color:#ffd75a}
+.mbox.result.lose h1{color:#ff8a7a}
+.stars3{display:flex;gap:10px;font-size:84px;line-height:1}
+.stars3 i{font-style:normal;color:#2a2f4a;-webkit-text-stroke:4px var(--ink);transform:scale(0);animation:star .4s forwards}
+.stars3 i.on{color:#ffd75a}
+@keyframes star{to{transform:scale(1)}}
+.rew{display:flex;gap:14px}
+.rew div{min-width:110px;padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.3);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;font-size:20px}
+.rew i{font-style:normal;font-size:34px}.rew b{font-weight:400}
+
+/* odměny */
+#reward{position:absolute;inset:0;background:radial-gradient(rgba(60,40,120,.85),rgba(5,6,15,.92));display:grid;place-items:center;z-index:30}
+.rbox{display:flex;flex-direction:column;align-items:center;gap:20px;max-width:1100px}
+.rbox h2{font-size:44px}
+.items{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.it{min-width:150px;padding:14px;border-radius:18px;background:linear-gradient(#2e3a78,#1f2754);border:4px solid var(--r);box-shadow:0 0 24px var(--r),0 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px;transform:scale(0);animation:star .35s forwards}
+.it i{font-style:normal;font-size:46px}
+.chestanim{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;animation:wobble 1s infinite}
+.chestanim p{font-size:32px;margin:0;text-shadow:0 3px 0 var(--ink)}
+.chestanim small{color:var(--mut)}
+.chestanim.open{animation:burst .6s forwards}
+@keyframes wobble{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@keyframes burst{40%{transform:scale(1.25)}100%{transform:scale(2);opacity:0}}
+
+/* --- bitva --- */
+#battle{position:absolute;inset:0;pointer-events:none}
+#battle > *{pointer-events:auto}
+.bt-top{position:absolute;left:0;right:0;top:0;height:76px;display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(rgba(5,6,15,.7),transparent)}
+.wallhp{display:flex;align-items:center;gap:8px;width:420px;font-size:28px}
+.bar.hp{height:28px;border-radius:14px}
+.bar.hp i{background:linear-gradient(#ff7a6a,#d0342a)}
+.bar.hp span{line-height:24px;font-size:15px}
+.wave{flex:1;text-align:center;font-size:30px;text-shadow:0 3px 0 var(--ink)}
+.coins{min-width:150px;padding:6px 16px;border-radius:30px;background:rgba(10,12,30,.7);border:3px solid var(--ink);font-size:26px}
+.coins b{font-weight:400}
+#bspeed{width:auto;padding:0 12px;font-size:20px}
+.bt-bot{position:absolute;left:0;right:0;bottom:0;height:120px;display:flex;align-items:center;gap:16px;padding:10px 24px 14px;pointer-events:none}
+.bt-bot > *{pointer-events:auto}
+.buy{position:relative;width:300px;height:96px;border-radius:22px;background:linear-gradient(#5be06f,#2fae4a);border:4px solid var(--ink);box-shadow:0 7px 0 var(--ok2),0 7px 0 4px var(--ink);display:grid;grid-template-columns:60px 1fr;grid-template-rows:1fr 1fr;align-items:center;text-align:left;padding:0 14px}
+.buy i{grid-row:span 2;font-style:normal;font-size:44px}
+.buy span{font-size:28px;line-height:1;align-self:end;text-shadow:0 3px 0 var(--ink)}
+.buy b{font-weight:400;font-size:22px;align-self:start}
+.buy.cant{filter:grayscale(.7) brightness(.8)}
+.buy.hint::after{content:"👇";position:absolute;top:-62px;left:50%;transform:translateX(-50%);font-size:50px;animation:bounce .8s infinite}
+@keyframes bounce{50%{transform:translate(-50%,-12px)}}
+.shake{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.abils{margin-left:auto;display:flex;gap:12px}
+.ab{position:relative;width:104px;height:96px;border-radius:20px;background:linear-gradient(#4a5bb0,#323f86);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;--cd:0}
+.ab i{font-style:normal;font-size:40px;line-height:1}
+.ab span{font-size:13px;text-shadow:0 2px 0 var(--ink)}
+.ab::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--cd) * 100%);background:rgba(5,6,15,.7)}
+.ab em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:30px;text-shadow:0 3px 0 var(--ink)}
+.ab.ready{background:linear-gradient(#ffd75a,#f4a521);animation:glow 1.5s infinite}
+.ab.ready span{color:var(--ink);text-shadow:none}
+@keyframes glow{50%{box-shadow:0 6px 0 var(--ink),0 0 22px #ffd75a}}
+.banner{position:absolute;left:50%;top:150px;transform:translateX(-50%);padding:12px 44px;border-radius:20px;background:linear-gradient(#4a5bb0,#323f86);border:4px solid var(--ink);font-size:42px;text-shadow:0 4px 0 var(--ink);box-shadow:0 6px 0 var(--ink);pointer-events:none;animation:pop .3s}
+.banner.boss{background:linear-gradient(#ff5a4a,#8a1a14);font-size:48px}
+
+#toasts{position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:40;pointer-events:none}
+.toast{padding:8px 20px;border-radius:14px;background:rgba(10,12,30,.9);border:3px solid var(--ink);font-size:20px;animation:pop .2s;transition:opacity .4s}
+.toast.out{opacity:0}
+.fakead{position:absolute;inset:0;z-index:50;background:#000c;display:grid;place-items:center}
+.fakead > div{width:420px;padding:24px;border-radius:20px;background:#222;border:3px solid #555;display:flex;flex-direction:column;gap:14px;text-align:center;font-size:22px}
+.fakead .bar i{width:0}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#11152b;color:#fff;font:28px var(--font)}
+#rotate{display:none}
+@media (orientation:portrait) and (max-width:900px){#rotate{display:grid;position:fixed;inset:0;z-index:100;background:#11152b;place-items:center;text-align:center;font:24px var(--font);color:#fff;padding:20px}}
+</style>
+</head>
+<body>
+<div id="loading">Castle Merge…</div>
+<canvas id="cv"></canvas>
+<div id="ui">
+  <div id="screen" class="hide"></div>
+  <div id="battle" class="hide"></div>
+  <div id="modal" class="hide"></div>
+  <div id="reward" class="hide"></div>
+  <div id="toasts"></div>
+</div>
+<div id="rotate">📱↻<br>Turn your device sideways<br>Otoč zařízení na šířku</div>
+<script>
+/* ==========================================================================
+   Castle Merge: Demon Siege — herní data (jednotky, svět, odměny)
+   ========================================================================== */
+'use strict';
+
+const TIERS = [
+  // name EN, name CS, dmg, rate (shots/s), range, projectile, color
+  { en: 'Peasant',      cs: 'Rolník',        dmg: 6,     rate: 1.0, proj: 'stone',  weapon: 'pitchfork' },
+  { en: 'Spearman',     cs: 'Kopiník',       dmg: 14,    rate: 1.0, proj: 'spear',  weapon: 'spear' },
+  { en: 'Archer',       cs: 'Lučištník',     dmg: 30,    rate: 1.25, proj: 'arrow', weapon: 'bow' },
+  { en: 'Knight',       cs: 'Rytíř',         dmg: 62,    rate: 1.1, proj: 'slash',  weapon: 'sword' },
+  { en: 'Crossbowman',  cs: 'Kušiník',       dmg: 125,   rate: 1.2, proj: 'bolt',   weapon: 'crossbow' },
+  { en: 'Paladin',      cs: 'Paladin',       dmg: 250,   rate: 1.1, proj: 'holy',   weapon: 'hammer' },
+  { en: 'Battle Mage',  cs: 'Bitevní mág',   dmg: 500,   rate: 1.0, proj: 'orb',    weapon: 'staff' },
+  { en: 'Templar',      cs: 'Templář',       dmg: 1000,  rate: 1.15, proj: 'holy',  weapon: 'greatsword' },
+  { en: 'Frost Warden', cs: 'Mrazivý strážce', dmg: 2000, rate: 1.1, proj: 'ice',   weapon: 'halberd' },
+  { en: 'Flame Lord',   cs: 'Pán plamenů',   dmg: 4100,  rate: 1.1, proj: 'fire',   weapon: 'flamesword' },
+  { en: 'Storm King',   cs: 'Král bouří',    dmg: 8400,  rate: 1.2, proj: 'bolt2',  weapon: 'trident' },
+  { en: 'Dragon Lord',  cs: 'Dračí lord',    dmg: 17500, rate: 1.25, proj: 'dragon', weapon: 'dragonlance' }
+];
+
+/* Skiny: pro každý typ vojáka 5 variant (barvy brnění, pláště, chocholu) */
+const SKIN_SETS = [
+  { id: 'classic', en: 'Classic',   cs: 'Klasika',   rar: 0, armor: '#b9c3cf', cloth: '#2f6fd6', plume: '#e8473c', skin: '#f3c9a0' },
+  { id: 'forest',  en: 'Forest',    cs: 'Lesní',     rar: 1, armor: '#8fa37a', cloth: '#2e8a45', plume: '#f1d24b', skin: '#f3c9a0' },
+  { id: 'royal',   en: 'Royal',     cs: 'Královský', rar: 2, armor: '#d9dde6', cloth: '#7a3bd1', plume: '#ffffff', skin: '#e9b98f' },
+  { id: 'shadow',  en: 'Shadow',    cs: 'Stínový',   rar: 2, armor: '#4b4f5c', cloth: '#1d1f2b', plume: '#9b5cff', skin: '#d8a982' },
+  { id: 'inferno', en: 'Inferno',   cs: 'Pekelný',   rar: 3, armor: '#6e2a1f', cloth: '#ff6a1a', plume: '#ffd23f', skin: '#c98b62' }
+];
+const WALL_SKINS = [
+  { id: 'stone',  en: 'Stone Wall',  cs: 'Kamenná hradba',  rar: 0, a: '#8d8f99', b: '#6b6d78' },
+  { id: 'sand',   en: 'Sandstone',   cs: 'Pískovcová',      rar: 1, a: '#d9b77a', b: '#b8945a' },
+  { id: 'ice',    en: 'Ice Bastion', cs: 'Ledová bašta',    rar: 2, a: '#bfe6ff', b: '#86c3ea' },
+  { id: 'obsid',  en: 'Obsidian',    cs: 'Obsidiánová',     rar: 3, a: '#3a3045', b: '#241c2e' },
+  { id: 'jade',   en: 'Jade Keep',   cs: 'Nefritová',       rar: 3, a: '#59c09a', b: '#2f8f6d' }
+];
+const MERGE_FX = [
+  { id: 'spark', en: 'Sparks',     cs: 'Jiskry',      rar: 0, c: ['#ffffff', '#ffe27a'] },
+  { id: 'leaf',  en: 'Leaves',     cs: 'Listí',       rar: 1, c: ['#7fdc5a', '#3fa63a'] },
+  { id: 'frost', en: 'Frost',      cs: 'Jinovatka',   rar: 2, c: ['#d6f3ff', '#6cc6ff'] },
+  { id: 'flame', en: 'Flames',     cs: 'Plameny',     rar: 2, c: ['#ffb33a', '#ff4b1f'] },
+  { id: 'void',  en: 'Void',       cs: 'Prázdnota',   rar: 3, c: ['#c58bff', '#5b2bd1'] }
+];
+const AVATARS = ['🛡️', '⚔️', '🏹', '🐉', '🔥', '❄️', '⚡', '👑', '🦁', '🐺', '🦅', '💀'];
+const FRAMES = [
+  { id: 'wood',   en: 'Wood',    cs: 'Dřevo',    rar: 0, c: '#8a5a2b' },
+  { id: 'silver', en: 'Silver',  cs: 'Stříbro',  rar: 1, c: '#c9d1dc' },
+  { id: 'ruby',   en: 'Ruby',    cs: 'Rubín',    rar: 2, c: '#e0344f' },
+  { id: 'sapph',  en: 'Sapphire',cs: 'Safír',    rar: 2, c: '#2f7bff' },
+  { id: 'season1',en: 'Demon Hunter', cs: 'Lovec démonů', rar: 3, c: '#ff5a1f' }
+];
+const RARITY = [
+  { en: 'Common', cs: 'Běžná', c: '#9aa4b2' },
+  { en: 'Rare', cs: 'Vzácná', c: '#3d8bff' },
+  { en: 'Epic', cs: 'Epická', c: '#a24bff' },
+  { en: 'Legendary', cs: 'Legendární', c: '#ff8a1f' }
+];
+
+/* Hrdinové – stojí na hradbě, mají pasivní bonus + aktivní úder */
+const HEROES = [
+  { id: 'aldric', en: 'Sir Aldric',   cs: 'Sir Aldric',    rar: 0, icon: '🛡️', col: '#2f6fd6', pas: 'wall', en_d: '+{v}% wall HP', cs_d: '+{v} % životů hradby', base: 10, step: 4 },
+  { id: 'lyra',   en: 'Ranger Lyra',  cs: 'Hraničářka Lyra', rar: 1, icon: '🏹', col: '#2e8a45', pas: 'rate', en_d: '+{v}% attack speed', cs_d: '+{v} % rychlost útoku', base: 6, step: 2 },
+  { id: 'borin',  en: 'Borin Goldbeard', cs: 'Borin Zlatovous', rar: 1, icon: '💰', col: '#c58a1a', pas: 'gold', en_d: '+{v}% gold from demons', cs_d: '+{v} % zlata z démonů', base: 10, step: 4 },
+  { id: 'magnus', en: 'Archmage Magnus', cs: 'Arcimág Magnus', rar: 2, icon: '🔮', col: '#7a3bd1', pas: 'ability', en_d: '-{v}% ability cooldown', cs_d: '-{v} % nabíjení schopností', base: 8, step: 2 },
+  { id: 'freya',  en: 'Freya Frostborn', cs: 'Freya Mrazivá', rar: 2, icon: '❄️', col: '#3aa6e0', pas: 'slow', en_d: 'Demons {v}% slower', cs_d: 'Démoni o {v} % pomalejší', base: 5, step: 1.5 },
+  { id: 'ragnar', en: 'Ragnar the Bold', cs: 'Ragnar Odvážný', rar: 2, icon: '🪓', col: '#b33a2a', pas: 'dmg', en_d: '+{v}% soldier damage', cs_d: '+{v} % poškození vojáků', base: 6, step: 2 },
+  { id: 'seraph', en: 'Seraphine',    cs: 'Serafína',      rar: 3, icon: '✨', col: '#e8c65a', pas: 'crit', en_d: '{v}% critical hit chance', cs_d: '{v} % šance na kritický zásah', base: 8, step: 2 },
+  { id: 'drakon', en: 'Drakon',       cs: 'Drakon',        rar: 3, icon: '🐉', col: '#ff5a1f', pas: 'spawn', en_d: '{v}% chance to recruit +1 tier', cs_d: '{v} % šance naverbovat o úroveň výš', base: 8, step: 2.5 }
+];
+const HERO_CARDS_NEED = [0, 10, 20, 40, 80, 150, 250, 400, 600, 900]; // karty na další úroveň
+
+/* Světy */
+const WORLDS = [
+  { en: 'Whispering Forest', cs: 'Šeptající les',   sky: ['#7ec8ff', '#d6f0ff'], ground: ['#5fae4a', '#3f8a35'], deco: 'tree',   boss: { en: 'Thornfang', cs: 'Trnozub' } },
+  { en: 'Iron Hills',        cs: 'Železné kopce',   sky: ['#9cc9e8', '#e8f2f8'], ground: ['#8fae5a', '#6b8a3f'], deco: 'rock',   boss: { en: 'Grimhorn', cs: 'Pochmurný roh' } },
+  { en: 'Scorched Desert',   cs: 'Spálená poušť',   sky: ['#ffc77a', '#ffe9c2'], ground: ['#e2b768', '#c4954a'], deco: 'cactus', boss: { en: 'Sand Tyrant', cs: 'Písečný tyran' } },
+  { en: 'Frozen Peaks',      cs: 'Zamrzlé štíty',   sky: ['#a9d8ff', '#eef8ff'], ground: ['#e8f4ff', '#bcd9ef'], deco: 'pine',   boss: { en: 'Frost Wyrm', cs: 'Mrazivý drak' } },
+  { en: 'Misty Swamp',       cs: 'Mlžná bažina',    sky: ['#9fb8a8', '#dde8df'], ground: ['#6f8f55', '#4d6a3c'], deco: 'reed',   boss: { en: 'Bog Hag', cs: 'Bažinná zrůda' } },
+  { en: 'Crystal Caves',     cs: 'Křišťálové jeskyně', sky: ['#4b3f73', '#8f7cc2'], ground: ['#5c4f86', '#3e3462'], deco: 'crystal', boss: { en: 'Prism Golem', cs: 'Hranolový golem' } },
+  { en: 'Haunted Ruins',     cs: 'Strašidelné ruiny', sky: ['#5d6b8a', '#a9b4cc'], ground: ['#6b6f62', '#4c5046'], deco: 'ruin',   boss: { en: 'Lich King', cs: 'Král liche' } },
+  { en: 'Volcano Rim',       cs: 'Okraj sopky',     sky: ['#8a3b2b', '#e88a4a'], ground: ['#5a3b30', '#3b2620'], deco: 'lava',   boss: { en: 'Magma Titan', cs: 'Magmový titán' } },
+  { en: 'Abyss Gate',        cs: 'Brána propasti',  sky: ['#2a1f3d', '#6b3f7a'], ground: ['#3d2b47', '#271a30'], deco: 'spike',  boss: { en: 'Void Herald', cs: 'Hlasatel prázdnoty' } },
+  { en: 'Infernal Throne',   cs: 'Pekelný trůn',    sky: ['#3d0f10', '#a3301f'], ground: ['#4a1a17', '#2b0d0c'], deco: 'skull',  boss: { en: 'Demon King Azgoth', cs: 'Démonský král Azgoth' } }
+];
+const LEVELS_PER_WORLD = 10;
+const TOTAL_LEVELS = WORLDS.length * LEVELS_PER_WORLD;
+
+/* Typy démonů */
+const DEMONS = {
+  imp:    { en: 'Imp',      hp: 1.0, spd: 46, dmg: 6,  size: 26, gold: 1.0, col: '#e0443a' },
+  runner: { en: 'Runner',   hp: 0.6, spd: 88, dmg: 5,  size: 22, gold: 1.0, col: '#ff7a2f' },
+  brute:  { en: 'Brute',    hp: 3.2, spd: 30, dmg: 16, size: 40, gold: 2.2, col: '#9b2a2a' },
+  flyer:  { en: 'Bat',      hp: 0.8, spd: 64, dmg: 6,  size: 24, gold: 1.2, col: '#7a3bd1', fly: true },
+  shaman: { en: 'Shaman',   hp: 1.6, spd: 38, dmg: 7,  size: 30, gold: 2.0, col: '#2fae8a', heal: true },
+  shield: { en: 'Shieldbearer', hp: 2.4, spd: 34, dmg: 10, size: 34, gold: 1.8, col: '#5b6170', armor: 0.5 },
+  boss:   { en: 'Boss',     hp: 40,  spd: 22, dmg: 60, size: 72, gold: 25,  col: '#5a0d12', boss: true }
+};
+
+/* Schopnosti */
+const ABILITIES = [
+  { id: 'rain',   icon: '🏹', en: 'Arrow Rain', cs: 'Déšť šípů', cd: 14 },
+  { id: 'fire',   icon: '☄️', en: 'Fireball',   cs: 'Ohnivá koule', cd: 18 },
+  { id: 'freeze', icon: '❄️', en: 'Freeze',     cs: 'Zamrazení', cd: 22 },
+  { id: 'shield', icon: '🛡️', en: 'Shield',     cs: 'Štít', cd: 26 }
+];
+
+/* Vylepšení mezi úrovněmi (zlato) */
+const UPGRADES = [
+  { id: 'wall',     icon: '🧱', en: 'Wall',      cs: 'Hradba',   max: 30, base: 120, mult: 1.32, en_d: 'Wall HP +8%/lvl', cs_d: 'Životy hradby +8 %/úr.' },
+  { id: 'barracks', icon: '⚔️', en: 'Barracks',  cs: 'Kasárna',  max: 15, base: 200, mult: 1.45, en_d: 'Soldier damage +2%/lvl (max +30%)', cs_d: 'Poškození vojáků +2 %/úr. (max +30 %)' },
+  { id: 'forge',    icon: '⚒️', en: 'Forge',     cs: 'Kovárna',  max: 20, base: 260, mult: 1.4,  en_d: '+2%/lvl chance to recruit +1 tier', cs_d: '+2 %/úr. šance naverbovat o úroveň výš' },
+  { id: 'tower',    icon: '🗼', en: 'Towers',    cs: 'Věže',     max: 25, base: 180, mult: 1.36, en_d: 'Wall towers shoot demons', cs_d: 'Věže na hradbě střílí démony' },
+  { id: 'treasury', icon: '💰', en: 'Treasury',  cs: 'Pokladnice', max: 25, base: 150, mult: 1.38, en_d: '+5%/lvl gold & offline income', cs_d: '+5 %/úr. zlata a příjmu offline' },
+  { id: 'recruit',  icon: '📯', en: 'Recruiting', cs: 'Nábor',   max: 20, base: 140, mult: 1.35, en_d: 'Soldiers 2%/lvl cheaper', cs_d: 'Vojáci o 2 %/úr. levnější' }
+];
+
+/* Truhly */
+const CHESTS = {
+  wood:   { en: 'Wooden Chest',    cs: 'Dřevěná truhla',   col: '#a8692f', gold: [150, 300],  gems: [0, 5],    cards: 4,  skin: 0.04, rar: [0.85, 0.15, 0, 0] },
+  silver: { en: 'Silver Chest',    cs: 'Stříbrná truhla',  col: '#c9d1dc', gold: [400, 800],  gems: [5, 15],   cards: 10, skin: 0.10, rar: [0.6, 0.32, 0.08, 0] },
+  gold:   { en: 'Royal Chest',     cs: 'Královská truhla', col: '#ffcf3f', gold: [1200, 2200], gems: [15, 40], cards: 25, skin: 0.25, rar: [0.3, 0.45, 0.2, 0.05] },
+  legend: { en: 'Legendary Chest', cs: 'Legendární truhla', col: '#ff8a1f', gold: [4000, 7000], gems: [60, 120], cards: 60, skin: 0.6, rar: [0, 0.35, 0.4, 0.25] }
+};
+
+/* Denní odměna – 7 dní */
+const DAILY = [
+  { gold: 300 }, { gems: 20 }, { chest: 'wood' }, { gold: 800 }, { gems: 40 }, { chest: 'silver' }, { chest: 'gold', gems: 60 }
+];
+
+/* Kolo štěstí */
+const WHEEL = [
+  { gold: 200, w: 22 }, { gems: 10, w: 16 }, { gold: 500, w: 16 }, { chest: 'wood', w: 14 },
+  { gems: 30, w: 9 },  { gold: 1200, w: 10 }, { chest: 'silver', w: 9 }, { gems: 100, w: 4 }
+];
+
+/* Úkoly */
+const QUEST_POOL_DAILY = [
+  { id: 'kill',   n: 150, en: 'Defeat {n} demons', cs: 'Poraz {n} démonů', rew: { gold: 400, bp: 120 } },
+  { id: 'merge',  n: 40,  en: 'Merge {n} times', cs: 'Spoj vojáky {n}×', rew: { gems: 10, bp: 120 } },
+  { id: 'win',    n: 3,   en: 'Win {n} levels', cs: 'Vyhraj {n} úrovně', rew: { chest: 'wood', bp: 150 } },
+  { id: 'ability',n: 8,   en: 'Use abilities {n} times', cs: 'Použij schopnosti {n}×', rew: { gold: 500, bp: 100 } },
+  { id: 'boss',   n: 2,   en: 'Defeat {n} bosses', cs: 'Poraz {n} bosse', rew: { gems: 15, bp: 150 } },
+  { id: 'buy',    n: 60,  en: 'Recruit {n} soldiers', cs: 'Naverbuj {n} vojáků', rew: { gold: 350, bp: 100 } },
+  { id: 'tier',   n: 6,   en: 'Create a tier {n} soldier', cs: 'Vytvoř vojáka úrovně {n}', rew: { gems: 12, bp: 120 } }
+];
+const QUEST_POOL_WEEKLY = [
+  { id: 'kill',   n: 2500, en: 'Defeat {n} demons', cs: 'Poraz {n} démonů', rew: { chest: 'silver', bp: 600 } },
+  { id: 'win',    n: 20,   en: 'Win {n} levels', cs: 'Vyhraj {n} úrovní', rew: { gems: 80, bp: 700 } },
+  { id: 'boss',   n: 12,   en: 'Defeat {n} bosses', cs: 'Poraz {n} bossů', rew: { chest: 'gold', bp: 800 } },
+  { id: 'endless',n: 30,   en: 'Reach wave {n} in Endless', cs: 'Dosáhni vlny {n} v Nekonečném režimu', rew: { gems: 60, bp: 600 } },
+  { id: 'merge',  n: 500,  en: 'Merge {n} times', cs: 'Spoj vojáky {n}×', rew: { gold: 5000, bp: 600 } }
+];
+
+/* Úspěchy – 3 stupně */
+const ACHIEVEMENTS = [
+  { id: 'kills',  st: 'kills',  t: [500, 10000, 100000], en: 'Demon Slayer', cs: 'Přemožitel démonů', en_d: 'Defeat {n} demons', cs_d: 'Poraz {n} démonů' },
+  { id: 'merges', st: 'merges', t: [100, 2000, 20000],   en: 'Master Merger', cs: 'Mistr spojování', en_d: 'Merge {n} times', cs_d: 'Spoj {n}×' },
+  { id: 'levels', st: 'levelsWon', t: [10, 50, 100],     en: 'Conqueror', cs: 'Dobyvatel', en_d: 'Win {n} levels', cs_d: 'Vyhraj {n} úrovní' },
+  { id: 'bosses', st: 'bosses', t: [5, 30, 100],         en: 'Boss Hunter', cs: 'Lovec bossů', en_d: 'Defeat {n} bosses', cs_d: 'Poraz {n} bossů' },
+  { id: 'tier',   st: 'maxTier',t: [6, 9, 12],           en: 'Legend Forger', cs: 'Kovář legend', en_d: 'Create a tier {n} soldier', cs_d: 'Vytvoř vojáka úrovně {n}' },
+  { id: 'endless',st: 'bestEndless', t: [15, 40, 80],    en: 'Unbreakable', cs: 'Nezlomný', en_d: 'Reach wave {n} in Endless', cs_d: 'Dosáhni vlny {n} v Nekonečném' },
+  { id: 'chests', st: 'chests', t: [10, 75, 300],        en: 'Treasure Hunter', cs: 'Lovec pokladů', en_d: 'Open {n} chests', cs_d: 'Otevři {n} truhel' },
+  { id: 'abil',   st: 'abilities', t: [25, 300, 2000],   en: 'Spellcaster', cs: 'Kouzelník', en_d: 'Use abilities {n} times', cs_d: 'Použij schopnosti {n}×' },
+  { id: 'stars',  st: 'stars',  t: [30, 150, 300],       en: 'Perfectionist', cs: 'Perfekcionista', en_d: 'Earn {n} stars', cs_d: 'Získej {n} hvězd' },
+  { id: 'days',   st: 'loginDays', t: [3, 14, 60],       en: 'Loyal Defender', cs: 'Věrný obránce', en_d: 'Play on {n} different days', cs_d: 'Hraj {n} různých dní' }
+];
+const ACH_REWARD = [{ gems: 10 }, { gems: 40 }, { gems: 150 }];
+
+/* Battle pass – 50 úrovní, 1000 bodů na úroveň */
+const BP_XP = 1000;
+const BP_LEVELS = 50;
+function bpReward(lv, premium) {
+  // lv 1..50
+  if (!premium) {
+    if (lv % 10 === 0) return { chest: 'gold' };
+    if (lv % 5 === 0) return { chest: 'silver' };
+    if (lv % 3 === 0) return { gems: 15 };
+    return { gold: 250 + lv * 40 };
+  }
+  if (lv === 50) return { hero: 'drakon', cards: 50, frame: 'season1' };
+  if (lv === 25) return { skin: 'inferno:9' };
+  if (lv === 40) return { wall: 'obsid' };
+  if (lv === 15) return { fx: 'void' };
+  if (lv % 10 === 0) return { chest: 'legend' };
+  if (lv % 5 === 0) return { chest: 'gold' };
+  if (lv % 2 === 0) return { gems: 30 };
+  return { cards: 15 };
+}
+
+/* Obchod */
+const SHOP_GEMS = [
+  { id: 'gems_s',  gems: 120,  price: '0,99 €', bonus: 0 },
+  { id: 'gems_m',  gems: 650,  price: '4,99 €', bonus: 10 },
+  { id: 'gems_l',  gems: 1400, price: '9,99 €', bonus: 20 },
+  { id: 'gems_xl', gems: 3800, price: '24,99 €', bonus: 35 },
+  { id: 'gems_xxl',gems: 8500, price: '49,99 €', bonus: 50, best: true }
+];
+const SHOP_GOLD = [
+  { gold: 2000,  gems: 20 }, { gold: 11000, gems: 100 }, { gold: 60000, gems: 500 }
+];
+const STARTER_PACK = { id: 'starter', price: '1,99 €', gems: 300, gold: 5000, chest: 'gold', hero: 'ragnar' };
+const PREMIUM_PASS = { id: 'bp_premium', price: '4,99 €' };
+const NO_ADS = { id: 'no_ads', price: '2,99 €' };
+
+/* ==========================================================================
+   Stav hráče, ukládání (nikdy se nemaže), jazyk, pomocné funkce
+   ========================================================================== */
+'use strict';
+
+const SAVE_KEY = 'cmds_save_v1';
+let S = null;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rndi = (a, b) => Math.floor(rnd(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const fmt = n => {
+  n = Math.floor(n);
+  if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if (n >= 1e4) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'K';
+  return n.toLocaleString('en-US');
+};
+const dayNum = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+const weekNum = (d = new Date()) => Math.floor((dayNum(d) + 3) / 7);   // týden začíná v pondělí
+
+function lang() { return (S && S.settings.lang) || 'en'; }
+function L(cs, en) { return lang() === 'cs' ? cs : en; }
+function N(o) { return lang() === 'cs' ? (o.cs || o.en) : o.en; }
+
+function defaultSave() {
+  const navLang = (navigator.language || 'en').toLowerCase().startsWith('cs') ? 'cs' : 'en';
+  const skins = {};
+  for (let t = 0; t < TIERS.length; t++) skins[t] = { own: ['classic'], eq: 'classic' };
+  return {
+    v: 1,
+    created: Date.now(),
+    name: 'Defender' + rndi(1000, 9999),
+    gold: 400, gems: 50,
+    unlocked: 1,               // nejvyšší odemčená úroveň (1..100)
+    stars: {},                 // úroveň -> 1..3
+    up: {},                    // vylepšení
+    heroes: { aldric: { lv: 1, cards: 0 } },
+    hero: 'aldric',
+    skins,
+    walls: { own: ['stone'], eq: 'stone' },
+    fx: { own: ['spark'], eq: 'spark' },
+    frames: { own: ['wood'], eq: 'wood' },
+    avatar: 0,
+    daily: { streak: 0, lastDay: -1 },
+    quests: { day: -1, daily: [], week: -1, weekly: [] },
+    ach: {},
+    stats: { kills: 0, merges: 0, levelsWon: 0, bosses: 0, maxTier: 1, bestEndless: 0, chests: 0, abilities: 0, stars: 0, loginDays: 0, buys: 0 },
+    bp: { season: 1, start: dayNum(), xp: 0, free: [], prem: [], premium: false },
+    wheel: { lastFree: -1, adSpins: 0, adDay: -1 },
+    offline: { last: Date.now() },
+    firstDay: dayNum(), lastDay: -1, days: [],
+    ret: {},                   // bonus za návrat: {2:true,3:true,7:true}
+    settings: { music: true, sfx: true, vib: true, quality: 'high', lang: navLang },
+    noAds: false, starter: false, purchases: [],
+    tour: { week: -1, best: 0, claimed: [] },
+    endlessBest: 0,
+    tutorial: 0,
+    deal: { day: -1, item: null, bought: false }
+  };
+}
+
+function deepFill(target, def) {
+  for (const k in def) {
+    if (!(k in target)) target[k] = def[k];
+    else if (def[k] && typeof def[k] === 'object' && !Array.isArray(def[k]) && target[k] && typeof target[k] === 'object') deepFill(target[k], def[k]);
+  }
+  return target;
+}
+
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { /* anonymní okno */ }
+  let s = null;
+  if (raw) { try { s = JSON.parse(raw); } catch (e) { s = null; } }
+  if (!s) {
+    // záloha – nikdy nepřijít o postup
+    try { const b = localStorage.getItem(SAVE_KEY + '_bak'); if (b) s = JSON.parse(b); } catch (e) { s = null; }
+  }
+  S = deepFill(s || {}, defaultSave());
+}
+
+let saveTimer = 0;
+function save(now) {
+  if (!S) return;
+  const run = () => {
+    try {
+      const j = JSON.stringify(S);
+      localStorage.setItem(SAVE_KEY, j);
+      localStorage.setItem(SAVE_KEY + '_bak', j);
+    } catch (e) { /* plné úložiště / anonym */ }
+    Portal.cloudSave(S);
+  };
+  clearTimeout(saveTimer);
+  if (now) run(); else saveTimer = setTimeout(run, 400);
+}
+
+/* ---------- měny a odměny ---------- */
+function addGold(n) { S.gold += Math.floor(n); UI.hud(); }
+function addGems(n) { S.gems += Math.floor(n); UI.hud(); }
+function spendGold(n) { if (S.gold < n) return false; S.gold -= n; UI.hud(); return true; }
+function spendGems(n) { if (S.gems < n) return false; S.gems -= n; UI.hud(); return true; }
+
+function upLv(id) { return S.up[id] || 0; }
+function upCost(u) { return Math.floor(u.base * Math.pow(u.mult, upLv(u.id))); }
+
+function heroLv(id) { return (S.heroes[id] && S.heroes[id].lv) || 0; }
+function heroVal(id) {
+  const h = HEROES.find(x => x.id === id); const lv = heroLv(id);
+  if (!h || !lv) return 0;
+  return Math.round((h.base + h.step * (lv - 1)) * 10) / 10;
+}
+function activeHeroBonus(pas) {
+  const h = HEROES.find(x => x.id === S.hero);
+  return h && h.pas === pas ? heroVal(h.id) : 0;
+}
+
+/* zápis do statistik + úkoly + battle pass */
+function stat(key, n = 1, absolute = false) {
+  if (absolute) S.stats[key] = Math.max(S.stats[key] || 0, n);
+  else S.stats[key] = (S.stats[key] || 0) + n;
+  Quests.progress(key, n, absolute);
+}
+function bpAdd(xp) {
+  const before = Math.floor(S.bp.xp / BP_XP);
+  S.bp.xp = Math.min(S.bp.xp + xp, BP_XP * BP_LEVELS);
+  const after = Math.floor(S.bp.xp / BP_XP);
+  if (after > before) UI.toast('🎖️ ' + L('Battle pass úroveň ', 'Battle pass level ') + after + '!');
+}
+
+/* udělení odměny (objekt) → vrací seznam položek k zobrazení */
+function grant(r, src) {
+  const got = [];
+  if (!r) return got;
+  if (r.gold) { addGold(r.gold); got.push({ icon: '🪙', txt: '+' + fmt(r.gold) }); }
+  if (r.gems) { addGems(r.gems); got.push({ icon: '💎', txt: '+' + fmt(r.gems) }); }
+  if (r.bp) { bpAdd(r.bp); got.push({ icon: '🎖️', txt: '+' + r.bp + ' XP' }); }
+  if (r.cards) { got.push(...giveCards(r.cards, r.cardRar)); }
+  if (r.hero) {
+    if (!S.heroes[r.hero]) { S.heroes[r.hero] = { lv: 1, cards: 0 }; const h = HEROES.find(x => x.id === r.hero); got.push({ icon: h.icon, txt: N(h) + ' ' + L('odemčen!', 'unlocked!'), rar: h.rar }); }
+    else { S.heroes[r.hero].cards += 40; got.push({ icon: '🃏', txt: '+40 ' + L('karet', 'cards') }); }
+  }
+  if (r.skin) { const [set, tier] = r.skin.split(':'); got.push(unlockSkin(set, +tier)); }
+  if (r.wall) { if (!S.walls.own.includes(r.wall)) S.walls.own.push(r.wall); const w = WALL_SKINS.find(x => x.id === r.wall); got.push({ icon: '🏰', txt: N(w), rar: w.rar }); }
+  if (r.fx) { if (!S.fx.own.includes(r.fx)) S.fx.own.push(r.fx); const f = MERGE_FX.find(x => x.id === r.fx); got.push({ icon: '✨', txt: N(f), rar: f.rar }); }
+  if (r.frame) { if (!S.frames.own.includes(r.frame)) S.frames.own.push(r.frame); const f = FRAMES.find(x => x.id === r.frame); got.push({ icon: '🖼️', txt: N(f), rar: f.rar }); }
+  if (r.chest) { got.push(...openChest(r.chest, true)); }
+  save();
+  return got;
+}
+
+function unlockSkin(set, tier) {
+  const s = SKIN_SETS.find(x => x.id === set);
+  const own = S.skins[tier].own;
+  if (own.includes(set)) { addGems(5 + s.rar * 10); return { icon: '💎', txt: '+' + (5 + s.rar * 10) + ' (' + L('duplikát', 'duplicate') + ')' }; }
+  own.push(set);
+  return { icon: '🎨', txt: N(s) + ' ' + N(TIERS[tier]), rar: s.rar, skin: { set, tier } };
+}
+
+function giveCards(n, rarW) {
+  const got = [];
+  const owned = HEROES;
+  const w = rarW || [0.55, 0.3, 0.12, 0.03];
+  let left = n;
+  const parts = n >= 20 ? 3 : n >= 8 ? 2 : 1;
+  for (let i = 0; i < parts; i++) {
+    const r = rollRarity(w);
+    const pool = owned.filter(h => h.rar === r);
+    const h = pick(pool.length ? pool : owned);
+    const c = i === parts - 1 ? left : Math.max(1, Math.floor(n / parts));
+    left -= c;
+    if (!S.heroes[h.id]) {
+      // první karta hrdiny = odemčení
+      S.heroes[h.id] = { lv: 1, cards: 0 };
+      got.push({ icon: h.icon, txt: N(h) + ' ' + L('odemčen!', 'unlocked!'), rar: h.rar, hero: h.id });
+    } else {
+      S.heroes[h.id].cards += c;
+      got.push({ icon: h.icon, txt: '+' + c + ' ' + L('karet', 'cards') + ' · ' + N(h), rar: h.rar });
+    }
+  }
+  return got;
+}
+function rollRarity(w) {
+  let x = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return i; }
+  return 0;
+}
+
+function openChest(type, silent) {
+  const c = CHESTS[type];
+  stat('chests', 1);
+  const r = { gold: rndi(c.gold[0], c.gold[1]), gems: rndi(c.gems[0], c.gems[1]) };
+  const got = [];
+  addGold(r.gold); got.push({ icon: '🪙', txt: '+' + fmt(r.gold) });
+  if (r.gems) { addGems(r.gems); got.push({ icon: '💎', txt: '+' + r.gems }); }
+  got.push(...giveCards(c.cards, c.rar));
+  if (Math.random() < c.skin) {
+    const rr = rollRarity(c.rar);
+    const sets = SKIN_SETS.filter(s => s.rar === rr && s.id !== 'classic');
+    const set = pick(sets.length ? sets : SKIN_SETS.slice(1));
+    const roll = Math.random();
+    if (roll < 0.7) got.push(unlockSkin(set.id, rndi(0, Math.min(TIERS.length - 1, S.stats.maxTier + 1))));
+    else if (roll < 0.85) { const w = pick(WALL_SKINS.slice(1)); got.push(grant({ wall: w.id })[0]); }
+    else { const f = pick(MERGE_FX.slice(1)); got.push(grant({ fx: f.id })[0]); }
+  }
+  save();
+  return got;
+}
+
+/* ==========================================================================
+   Napojení na portály: CrazyGames SDK, Poki SDK, GameDistribution,
+   Google Play Billing (Capacitor). Každé zvlášť zapínatelné přes
+   window.CM_CONFIG = { portal: 'crazygames'|'poki'|'gd'|'android'|'web', gdId: '...' }
+   ========================================================================== */
+'use strict';
+
+const Portal = (() => {
+  const cfg = Object.assign({ portal: 'auto', gdId: '' }, window.CM_CONFIG || {});
+  const q = new URLSearchParams(location.search);
+  let name = cfg.portal;
+  if (name === 'auto') {
+    const ref = (document.referrer || '') + ' ' + location.hostname;
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) name = 'android';
+    else if (/crazygames/.test(ref)) name = 'crazygames';
+    else if (/poki/.test(ref)) name = 'poki';
+    else if (/gamedistribution|gdsdk/.test(ref)) name = 'gd';
+    else name = 'web';
+  }
+  const dev = q.has('dev') || /localhost|127\.0\.0\.1/.test(location.hostname);
+  let sdkReady = false, adBusy = false, lastInter = 0;
+
+  function loadScript(src) {
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  }
+
+  async function init() {
+    try {
+      if (name === 'crazygames') {
+        await loadScript('https://sdk.crazygames.com/crazygames-sdk-v3.js');
+        await window.CrazyGames.SDK.init(); sdkReady = true;
+      } else if (name === 'poki') {
+        await loadScript('https://game-cdn.poki.com/scripts/v2/poki-sdk.js');
+        await window.PokiSDK.init(); sdkReady = true;
+      } else if (name === 'gd' && cfg.gdId) {
+        window.GD_OPTIONS = { gameId: cfg.gdId, onEvent: ev => { if (ev.name === 'SDK_READY') sdkReady = true; if (ev.name === 'SDK_GAME_PAUSE') Audio2.duck(true); if (ev.name === 'SDK_GAME_START') Audio2.duck(false); } };
+        await loadScript('https://html5.api.gamedistribution.com/main.min.js');
+      }
+    } catch (e) { sdkReady = false; }
+  }
+
+  function loadingStop() {
+    try { if (name === 'crazygames' && sdkReady) CrazyGames.SDK.game.loadingStop(); if (name === 'poki' && sdkReady) PokiSDK.gameLoadingFinished(); } catch (e) {}
+  }
+  function gameplayStart() {
+    try { if (name === 'crazygames' && sdkReady) CrazyGames.SDK.game.gameplayStart(); if (name === 'poki' && sdkReady) PokiSDK.gameplayStart(); } catch (e) {}
+  }
+  function gameplayStop() {
+    try { if (name === 'crazygames' && sdkReady) CrazyGames.SDK.game.gameplayStop(); if (name === 'poki' && sdkReady) PokiSDK.gameplayStop(); } catch (e) {}
+  }
+  function happy() { try { if (name === 'crazygames' && sdkReady) CrazyGames.SDK.game.happytime(); } catch (e) {} }
+
+  /* reklama za odměnu → Promise<boolean> */
+  function rewarded() {
+    if (adBusy) return Promise.resolve(false);
+    adBusy = true; Audio2.duck(true);
+    const done = ok => { adBusy = false; Audio2.duck(false); return ok; };
+    return new Promise(resolve => {
+      try {
+        if (name === 'crazygames' && sdkReady) {
+          CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: () => resolve(done(true)), adError: () => resolve(done(false)), adStarted: () => {} });
+          return;
+        }
+        if (name === 'poki' && sdkReady) { PokiSDK.rewardedBreak().then(ok => resolve(done(!!ok))); return; }
+        if (name === 'gd' && sdkReady && window.gdsdk) {
+          gdsdk.showAd('rewarded').then(() => resolve(done(true))).catch(() => resolve(done(false))); return;
+        }
+      } catch (e) { /* spadne do testovací reklamy */ }
+      // bez SDK: testovací reklama (jen vývoj / samostatný web)
+      UI.fakeAd(L('Testovací reklama', 'Test ad'), 1500).then(() => resolve(done(true)));
+    });
+  }
+
+  /* krátká reklama mezi úrovněmi (nikdy uprostřed boje) */
+  function interstitial() {
+    if (S.noAds) return Promise.resolve();
+    if (Date.now() - lastInter < 120000) return Promise.resolve();
+    lastInter = Date.now();
+    Audio2.duck(true);
+    return new Promise(resolve => {
+      const end = () => { Audio2.duck(false); resolve(); };
+      try {
+        if (name === 'crazygames' && sdkReady) { CrazyGames.SDK.ad.requestAd('midgame', { adFinished: end, adError: end, adStarted: () => {} }); return; }
+        if (name === 'poki' && sdkReady) { PokiSDK.commercialBreak().then(end); return; }
+        if (name === 'gd' && sdkReady && window.gdsdk) { gdsdk.showAd().then(end).catch(end); return; }
+      } catch (e) {}
+      end();
+    });
+  }
+
+  /* nákupy: Google Play Billing (Capacitor plugin), jinde vývojový režim */
+  function iapAvailable() { return name === 'android' || dev; }
+  async function purchase(productId) {
+    try {
+      if (name === 'android' && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NativePurchases) {
+        const r = await Capacitor.Plugins.NativePurchases.purchaseProduct({ productIdentifier: productId, productType: productId === 'no_ads' ? 'inapp' : 'inapp' });
+        return !!(r && (r.transactionId || r.purchaseToken));
+      }
+    } catch (e) { return false; }
+    if (dev) { await UI.fakeAd(L('Testovací nákup', 'Test purchase'), 900); return true; }
+    return false;
+  }
+
+  /* cloud: CrazyGames data modul (ukládá k účtu hráče); jinde jen lokálně */
+  function cloudSave(s) {
+    try { if (name === 'crazygames' && sdkReady && CrazyGames.SDK.data) CrazyGames.SDK.data.setItem('cmds_save_v1', JSON.stringify(s)); } catch (e) {}
+  }
+  function cloudLoad() {
+    try { if (name === 'crazygames' && sdkReady && CrazyGames.SDK.data) { const r = CrazyGames.SDK.data.getItem('cmds_save_v1'); return r ? JSON.parse(r) : null; } } catch (e) {}
+    return null;
+  }
+
+  return { get name() { return name; }, dev, init, loadingStop, gameplayStart, gameplayStop, happy, rewarded, interstitial, iapAvailable, purchase, cloudSave, cloudLoad };
+})();
+
+/* ==========================================================================
+   Zvuk – syntetizované efekty + jednoduchá středověká hudba (Web Audio)
+   Bez hlasatele, bez hlasů.
+   ========================================================================== */
+'use strict';
+
+const Audio2 = (() => {
+  let ctx = null, master, sfxBus, musBus, ducked = false;
+  let musicTimer = null, step = 0;
+  const lastPlay = {};
+
+  function ensure() {
+    if (ctx) return true;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
+      musBus = ctx.createGain(); musBus.gain.value = 0.16; musBus.connect(master);
+      return true;
+    } catch (e) { return false; }
+  }
+  function unlock() { if (!ensure()) return; if (ctx.state === 'suspended') ctx.resume(); applySettings(); }
+  function applySettings() {
+    if (!ctx) return;
+    sfxBus.gain.value = S.settings.sfx ? 0.55 : 0;
+    musBus.gain.value = S.settings.music && !ducked ? 0.16 : 0;
+    if (S.settings.music && !musicTimer) startMusic();
+  }
+  function duck(on) { ducked = on; if (ctx) { master.gain.value = on ? 0 : 0.9; } }
+
+  function tone(freq, dur, type = 'sine', vol = 0.3, slide = 0, delay = 0, bus) {
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(bus || sfxBus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol = 0.3, filt = 1200, delay = 0, type = 'lowpass') {
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = filt;
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(sfxBus); src.start(t);
+  }
+
+  const FX = {
+    click: () => tone(660, 0.06, 'triangle', 0.18),
+    buy: () => { tone(420, 0.08, 'square', 0.12); tone(630, 0.1, 'triangle', 0.15, 0, 0.05); },
+    merge: (tier = 1) => { const b = 330 * Math.pow(1.06, tier); tone(b, 0.12, 'triangle', 0.22); tone(b * 1.5, 0.14, 'triangle', 0.2, 0, 0.06); tone(b * 2, 0.22, 'sine', 0.18, 0, 0.12); },
+    shoot: () => noise(0.05, 0.05, 2600, 0, 'highpass'),
+    hit: () => noise(0.06, 0.08, 900),
+    die: () => { tone(220, 0.18, 'sawtooth', 0.08, 0.4); noise(0.12, 0.08, 700); },
+    coin: () => { tone(1320, 0.06, 'square', 0.06); tone(1760, 0.08, 'square', 0.05, 0, 0.05); },
+    wall: () => { noise(0.14, 0.18, 300); tone(90, 0.15, 'sine', 0.2, 0.6); },
+    rain: () => { for (let i = 0; i < 8; i++) noise(0.08, 0.06, 3000, i * 0.05, 'highpass'); },
+    fire: () => { noise(0.5, 0.35, 500); tone(120, 0.45, 'sawtooth', 0.15, 0.4); },
+    freeze: () => { for (let i = 0; i < 6; i++) tone(1400 + i * 220, 0.25, 'sine', 0.06, 1, i * 0.04); },
+    shield: () => { tone(300, 0.6, 'sine', 0.15, 1.6); tone(450, 0.6, 'sine', 0.1, 1.6, 0.05); },
+    boss: () => { tone(70, 0.9, 'sawtooth', 0.22, 0.7); noise(0.8, 0.2, 200); },
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.22, 0, i * 0.12)),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.35, 'triangle', 0.2, 0, i * 0.16)),
+    chest: () => { noise(0.2, 0.15, 1500); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.25, 'sine', 0.15, 0, 0.15 + i * 0.07)); },
+    rare: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.4, 'sine', 0.12, 0, i * 0.06)),
+    wave: () => { tone(196, 0.35, 'sawtooth', 0.12); tone(294, 0.4, 'sawtooth', 0.1, 0, 0.12); },
+    spin: () => tone(880, 0.03, 'square', 0.05),
+    error: () => tone(160, 0.15, 'square', 0.12)
+  };
+
+  function play(name, arg) {
+    if (!ctx || !S.settings.sfx) return;
+    const now = performance.now();
+    const gap = name === 'shoot' || name === 'hit' ? 45 : name === 'die' || name === 'coin' ? 35 : 0;
+    if (gap && lastPlay[name] && now - lastPlay[name] < gap) return;
+    lastPlay[name] = now;
+    try { FX[name] && FX[name](arg); } catch (e) {}
+  }
+
+  /* hudba – loutnové arpeggio nad bordunem v dórské stupnici */
+  const SCALE = [0, 2, 3, 5, 7, 9, 10, 12];
+  const PROG = [[0, 4, 7], [5, 9, 12], [3, 7, 10], [4, 7, 11]];
+  function startMusic() {
+    if (!ctx || musicTimer) return;
+    const base = 146.83; // D3
+    musicTimer = setInterval(() => {
+      if (!S.settings.music || ducked) return;
+      const bar = Math.floor(step / 8) % PROG.length, chord = PROG[bar];
+      const n = chord[step % 3] + (step % 8 >= 4 ? 12 : 0);
+      tone(base * Math.pow(2, n / 12), 0.34, 'triangle', 0.25, 0, 0, musBus);
+      if (step % 8 === 0) tone(base / 2 * Math.pow(2, chord[0] / 12), 1.6, 'sine', 0.3, 0, 0, musBus);
+      if (step % 16 === 6) tone(base * 2 * Math.pow(2, SCALE[(step / 2 | 0) % SCALE.length] / 12), 0.5, 'sine', 0.12, 0, 0, musBus);
+      step++;
+    }, 230);
+  }
+
+  function vib(ms) { try { if (S.settings.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  return { unlock, applySettings, play, duck, vib };
+})();
+
+/* ==========================================================================
+   Grafika – kreslené postavy, démoni, hradba, pozadí (vše kódem, bez obrázků)
+   Sprity se předkreslí do mezipaměti kvůli výkonu.
+   ========================================================================== */
+'use strict';
+
+const Art = (() => {
+  const cache = new Map();
+  const OUT = '#1b1420';
+
+  function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    if (f < 0) { r *= 1 + f; g *= 1 + f; b *= 1 + f; } else { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+    return '#' + ((1 << 24) + (Math.round(r) << 16) + (Math.round(g) << 8) + Math.round(b)).toString(16).slice(1);
+  }
+  function blob(x, ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function fillStroke(ctx, fill, lw = 3) { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.stroke(); }
+  function ell(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); }
+
+  /* barva podstavce podle úrovně (žádné zlaté svatozáře) */
+  const TIER_BASE = ['#8b93a1', '#8b93a1', '#4f9be8', '#4f9be8', '#3fbf86', '#3fbf86', '#a05cf0', '#a05cf0', '#38c3e6', '#ff6a3d', '#5aa0ff', '#ff3d6e'];
+
+  /* ---------------- voják ---------------- */
+  function soldier(tier, setId, size = 96) {
+    const key = 's' + tier + setId + size;
+    if (cache.has(key)) return cache.get(key);
+    const c = mk(size, size), x = c.getContext('2d');
+    const sk = SKIN_SETS.find(s => s.id === setId) || SKIN_SETS[0];
+    x.scale(size / 96, size / 96);
+    x.lineJoin = 'round'; x.lineCap = 'round';
+    const armor = sk.armor, cloth = sk.cloth, plume = sk.plume, skin = sk.skin;
+    const big = tier >= 6;
+
+    // stín
+    x.fillStyle = 'rgba(0,0,0,.28)'; ell(x, 48, 86, 26, 7); x.fill();
+
+    // nohy
+    x.fillStyle = shade(cloth, -0.45);
+    rr(x, 36, 66, 10, 18, 4); fillStroke(x, shade(cloth, -0.45), 2.5);
+    rr(x, 50, 66, 10, 18, 4); fillStroke(x, shade(cloth, -0.45), 2.5);
+    x.fillStyle = '#3a2a20'; rr(x, 33, 79, 15, 8, 3); fillStroke(x, '#4a3426', 2.5); rr(x, 48, 79, 15, 8, 3); fillStroke(x, '#4a3426', 2.5);
+
+    // plášť pro vyšší úrovně
+    if (tier >= 3) {
+      x.beginPath(); x.moveTo(28, 46); x.quadraticCurveTo(22, 70, 26, 82); x.lineTo(70, 82); x.quadraticCurveTo(74, 70, 68, 46); x.closePath();
+      fillStroke(x, shade(cloth, -0.25), 2.5);
+    }
+    // tělo
+    x.beginPath(); x.moveTo(30, 46); x.quadraticCurveTo(28, 72, 34, 72); x.lineTo(62, 72); x.quadraticCurveTo(68, 72, 66, 46); x.quadraticCurveTo(48, 38, 30, 46); x.closePath();
+    fillStroke(x, tier === 0 ? shade(cloth, 0.35) : armor, 3);
+    // tunika / tabard
+    if (tier > 0) {
+      x.beginPath(); x.moveTo(40, 46); x.lineTo(56, 46); x.lineTo(58, 74); x.lineTo(38, 74); x.closePath(); fillStroke(x, cloth, 2.5);
+      // znak
+      x.fillStyle = tier >= 7 ? '#ffffff' : shade(cloth, 0.55);
+      if (tier === 7 || tier === 5) { x.fillRect(46, 52, 4, 14); x.fillRect(42, 56, 12, 4); }
+      else { ell(x, 48, 58, 4, 4); x.fill(); }
+    } else {
+      x.fillStyle = '#8a6a3c'; x.fillRect(32, 60, 32, 4);
+    }
+    // ramena
+    if (tier >= 2) { ell(x, 30, 48, 8, 6); fillStroke(x, shade(armor, 0.15), 2.5); ell(x, 66, 48, 8, 6); fillStroke(x, shade(armor, 0.15), 2.5); }
+
+    // hlava
+    ell(x, 48, 32, 17, 16); fillStroke(x, skin, 3);
+    // oči
+    x.fillStyle = OUT; ell(x, 42, 34, 2.6, 3.2); x.fill(); ell(x, 54, 34, 2.6, 3.2); x.fill();
+    x.fillStyle = '#fff'; ell(x, 42.8, 33, 0.9, 0.9); x.fill(); ell(x, 54.8, 33, 0.9, 0.9); x.fill();
+    // obočí – odhodlání
+    x.strokeStyle = OUT; x.lineWidth = 2.2; x.beginPath(); x.moveTo(38, 28); x.lineTo(45, 30); x.moveTo(58, 28); x.lineTo(51, 30); x.stroke();
+    // ústa
+    x.beginPath(); x.arc(48, 40, 3.2, 0.2, Math.PI - 0.2); x.stroke();
+
+    helmet(x, tier, armor, cloth, plume);
+    weapon(x, tier, armor, cloth);
+    c._tier = tier;
+    cache.set(key, c);
+    return c;
+  }
+
+  function helmet(x, t, armor, cloth, plume) {
+    const steel = armor, dark = shade(armor, -0.3);
+    switch (t) {
+      case 0: // slaměný klobouk
+        ell(x, 48, 22, 24, 6); fillStroke(x, '#e2c36b', 2.5);
+        x.beginPath(); x.moveTo(36, 22); x.quadraticCurveTo(48, 4, 60, 22); x.closePath(); fillStroke(x, '#d8b558', 2.5);
+        x.fillStyle = '#b5482f'; x.fillRect(37, 18, 22, 3); break;
+      case 1: // kotlík
+        x.beginPath(); x.arc(48, 24, 17, Math.PI, 0); x.closePath(); fillStroke(x, steel, 3);
+        ell(x, 48, 24, 23, 4); fillStroke(x, dark, 2.5); break;
+      case 2: // kapuce
+        x.beginPath(); x.moveTo(29, 36); x.quadraticCurveTo(30, 8, 48, 10); x.quadraticCurveTo(66, 8, 67, 36); x.quadraticCurveTo(64, 22, 48, 20); x.quadraticCurveTo(32, 22, 29, 36); x.closePath();
+        fillStroke(x, shade(cloth, -0.1), 3);
+        x.beginPath(); x.moveTo(60, 14); x.quadraticCurveTo(74, 8, 76, 18); x.stroke(); break;
+      case 3: case 7: // velká přilba (templář s křížem)
+        rr(x, 30, 12, 36, 30, 8); fillStroke(x, steel, 3);
+        x.fillStyle = OUT; x.fillRect(35, 27, 26, 3.5);
+        if (t === 7) { x.fillStyle = '#c23a3a'; x.fillRect(46, 14, 4, 26); x.fillRect(38, 31, 20, 4); }
+        else { x.fillRect(46.5, 30, 3, 9); }
+        // chochol
+        x.beginPath(); x.moveTo(48, 12); x.quadraticCurveTo(40, -2, 60, 2); x.quadraticCurveTo(54, 6, 52, 13); x.closePath(); fillStroke(x, plume, 2.5); break;
+      case 4: // sallet
+        x.beginPath(); x.moveTo(28, 30); x.quadraticCurveTo(30, 10, 50, 12); x.quadraticCurveTo(66, 12, 70, 26); x.lineTo(76, 30); x.lineTo(64, 30); x.closePath(); fillStroke(x, steel, 3);
+        x.fillStyle = OUT; x.fillRect(36, 26, 24, 3); break;
+      case 5: // okřídlená přilba
+        x.beginPath(); x.arc(48, 25, 17, Math.PI, 0); x.closePath(); fillStroke(x, steel, 3);
+        [[30, -1], [66, 1]].forEach(([wx, d]) => { x.beginPath(); x.moveTo(wx, 22); x.quadraticCurveTo(wx - 14 * -d * -1, 6, wx - 16 * d, 2); x.quadraticCurveTo(wx - 8 * d, 16, wx, 26); x.closePath(); fillStroke(x, '#f4f6fb', 2.5); });
+        break;
+      case 6: // čarodějný klobouk
+        ell(x, 48, 20, 24, 6); fillStroke(x, shade(cloth, -0.2), 2.5);
+        x.beginPath(); x.moveTo(34, 20); x.quadraticCurveTo(44, 0, 64, -4); x.quadraticCurveTo(56, 6, 62, 20); x.closePath(); fillStroke(x, cloth, 2.5);
+        x.fillStyle = '#9fe8ff'; ell(x, 52, 13, 3, 3); x.fill(); break;
+      case 8: // ledová rohatá přilba
+        x.beginPath(); x.arc(48, 25, 17, Math.PI, 0); x.closePath(); fillStroke(x, '#cdefff', 3);
+        x.beginPath(); x.moveTo(32, 20); x.lineTo(20, 2); x.lineTo(38, 14); x.closePath(); fillStroke(x, '#8fd6ff', 2.5);
+        x.beginPath(); x.moveTo(64, 20); x.lineTo(76, 2); x.lineTo(58, 14); x.closePath(); fillStroke(x, '#8fd6ff', 2.5); break;
+      case 9: // ohnivá koruna
+        x.beginPath(); x.arc(48, 25, 17, Math.PI, 0); x.closePath(); fillStroke(x, '#4a2a26', 3);
+        for (let i = 0; i < 5; i++) { const fx = 34 + i * 7; x.beginPath(); x.moveTo(fx - 4, 14); x.quadraticCurveTo(fx, -2 - (i % 2) * 6, fx + 4, 14); x.closePath(); fillStroke(x, i % 2 ? '#ffb02e' : '#ff5a1f', 2); }
+        break;
+      case 10: // koruna bouří
+        x.beginPath(); x.moveTo(30, 22); x.lineTo(32, 6); x.lineTo(40, 16); x.lineTo(48, 2); x.lineTo(56, 16); x.lineTo(64, 6); x.lineTo(66, 22); x.closePath(); fillStroke(x, '#cfe0ff', 3);
+        x.fillStyle = '#5aa0ff'; ell(x, 48, 15, 3, 3); x.fill(); break;
+      case 11: // dračí přilba
+        x.beginPath(); x.moveTo(28, 30); x.quadraticCurveTo(28, 6, 48, 8); x.quadraticCurveTo(70, 6, 70, 30); x.lineTo(62, 22); x.lineTo(34, 22); x.closePath(); fillStroke(x, '#b3262f', 3);
+        x.beginPath(); x.moveTo(34, 14); x.quadraticCurveTo(14, 6, 16, -2); x.quadraticCurveTo(26, 6, 40, 10); x.closePath(); fillStroke(x, '#ffd5a0', 2.5);
+        x.beginPath(); x.moveTo(62, 14); x.quadraticCurveTo(82, 6, 80, -2); x.quadraticCurveTo(70, 6, 56, 10); x.closePath(); fillStroke(x, '#ffd5a0', 2.5);
+        break;
+    }
+  }
+
+  function weapon(x, t, armor, cloth) {
+    const wood = '#8a5a2b', steel = '#e6ebf2';
+    x.save();
+    switch (t) {
+      case 0: // vidle
+        x.strokeStyle = OUT; x.lineWidth = 6; x.beginPath(); x.moveTo(70, 80); x.lineTo(80, 18); x.stroke();
+        x.strokeStyle = wood; x.lineWidth = 3.5; x.stroke();
+        x.strokeStyle = OUT; x.lineWidth = 3; x.beginPath(); x.moveTo(74, 22); x.lineTo(86, 22); x.moveTo(74, 22); x.lineTo(75, 10); x.moveTo(80, 22); x.lineTo(81, 8); x.moveTo(86, 22); x.lineTo(87, 10); x.stroke(); break;
+      case 1: case 8: { // kopí / halapartna
+        x.strokeStyle = OUT; x.lineWidth = 6; x.beginPath(); x.moveTo(70, 84); x.lineTo(80, 8); x.stroke(); x.strokeStyle = wood; x.lineWidth = 3.5; x.stroke();
+        x.beginPath(); x.moveTo(80, 0); x.lineTo(85, 14); x.lineTo(76, 13); x.closePath(); fillStroke(x, t === 8 ? '#aee6ff' : steel, 2.5);
+        if (t === 8) { x.beginPath(); x.moveTo(79, 16); x.quadraticCurveTo(94, 18, 90, 30); x.lineTo(78, 24); x.closePath(); fillStroke(x, '#aee6ff', 2.5); }
+        break; }
+      case 2: // luk
+        x.strokeStyle = OUT; x.lineWidth = 5; x.beginPath(); x.arc(70, 50, 22, -1.2, 1.2); x.stroke(); x.strokeStyle = wood; x.lineWidth = 3; x.stroke();
+        x.strokeStyle = '#eee'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(78, 30); x.lineTo(78, 70); x.stroke(); break;
+      case 3: case 7: case 9: { // meč
+        const blade = t === 9 ? '#ffb23a' : steel;
+        x.translate(72, 56); x.rotate(-0.35);
+        rr(x, -3, -40, 7, 40, 2); fillStroke(x, blade, 2.5);
+        rr(x, -9, -2, 19, 5, 2); fillStroke(x, t === 7 ? '#c23a3a' : '#7a5a3a', 2.5);
+        rr(x, -2.5, 3, 6, 11, 2); fillStroke(x, '#4a3426', 2.5);
+        if (t === 9) { x.globalAlpha = 0.5; x.fillStyle = '#ff5a1f'; ell(x, 0, -24, 9, 22); x.fill(); }
+        break; }
+      case 4: // kuše
+        x.translate(70, 52); rr(x, -4, -4, 24, 8, 3); fillStroke(x, wood, 2.5);
+        x.strokeStyle = OUT; x.lineWidth = 4; x.beginPath(); x.arc(16, 0, 12, -1.6, 1.6, true); x.stroke(); x.strokeStyle = steel; x.lineWidth = 2; x.stroke(); break;
+      case 5: // kladivo
+        x.strokeStyle = OUT; x.lineWidth = 6; x.beginPath(); x.moveTo(68, 80); x.lineTo(78, 26); x.stroke(); x.strokeStyle = wood; x.lineWidth = 3.5; x.stroke();
+        rr(x, 66, 12, 26, 16, 4); fillStroke(x, steel, 3); break;
+      case 6: // hůl s koulí
+        x.strokeStyle = OUT; x.lineWidth = 6; x.beginPath(); x.moveTo(70, 84); x.lineTo(78, 20); x.stroke(); x.strokeStyle = '#6b3f9e'; x.lineWidth = 3.5; x.stroke();
+        x.fillStyle = 'rgba(120,220,255,.35)'; ell(x, 79, 14, 12, 12); x.fill();
+        ell(x, 79, 14, 7, 7); fillStroke(x, '#7fe0ff', 2.5); break;
+      case 10: // trojzubec s bleskem
+        x.strokeStyle = OUT; x.lineWidth = 6; x.beginPath(); x.moveTo(70, 84); x.lineTo(80, 14); x.stroke(); x.strokeStyle = '#cfe0ff'; x.lineWidth = 3.5; x.stroke();
+        x.strokeStyle = OUT; x.lineWidth = 3.5; x.beginPath(); x.moveTo(72, 16); x.lineTo(88, 18); x.moveTo(72, 16); x.lineTo(71, 2); x.moveTo(80, 17); x.lineTo(80, 0); x.moveTo(88, 18); x.lineTo(89, 4); x.stroke();
+        x.strokeStyle = '#7fc4ff'; x.lineWidth = 2; x.beginPath(); x.moveTo(90, 30); x.lineTo(84, 40); x.lineTo(90, 42); x.lineTo(84, 54); x.stroke(); break;
+      case 11: // dračí kopí
+        x.strokeStyle = OUT; x.lineWidth = 7; x.beginPath(); x.moveTo(66, 86); x.lineTo(82, 6); x.stroke(); x.strokeStyle = '#7a1d24'; x.lineWidth = 4; x.stroke();
+        x.beginPath(); x.moveTo(84, -4); x.lineTo(92, 16); x.lineTo(76, 14); x.closePath(); fillStroke(x, '#ff7a3d', 2.5);
+        x.globalAlpha = 0.45; x.fillStyle = '#ff3d1f'; ell(x, 84, 6, 10, 12); x.fill(); break;
+    }
+    x.restore();
+  }
+
+  /* ---------------- démon ---------------- */
+  function demon(type, tint, size) {
+    const key = 'd' + type + tint + size;
+    if (cache.has(key)) return cache.get(key);
+    const d = DEMONS[type];
+    const c = mk(size, size), x = c.getContext('2d');
+    x.scale(size / 100, size / 100); x.lineJoin = 'round'; x.lineCap = 'round';
+    const col = tint || d.col, dark = shade(col, -0.35), light = shade(col, 0.3);
+
+    x.fillStyle = 'rgba(0,0,0,.3)'; ell(x, 50, 92, 30, 7); x.fill();
+    if (d.fly) {
+      // netopýří křídla
+      [[-1, 22], [1, 78]].forEach(([s, wx]) => { x.beginPath(); x.moveTo(50, 50); x.quadraticCurveTo(wx, 18, wx + 18 * s, 30); x.lineTo(wx + 10 * s, 44); x.lineTo(wx + 14 * s, 56); x.lineTo(wx, 52); x.closePath(); fillStroke(x, dark, 3); });
+    }
+    // nohy
+    if (!d.fly) { [36, 58].forEach(lx => { rr(x, lx, 70, 10, 18, 4); fillStroke(x, dark, 3); }); }
+    // tělo
+    const bw = type === 'brute' || type === 'boss' ? 34 : type === 'runner' ? 22 : 27;
+    ell(x, 50, 58, bw, 28); fillStroke(x, col, 3.5);
+    x.fillStyle = light; ell(x, 50, 64, bw * 0.55, 15); x.fill();
+    // rohy
+    x.beginPath(); x.moveTo(34, 36); x.quadraticCurveTo(22, 20, 26, 8); x.quadraticCurveTo(32, 22, 42, 32); x.closePath(); fillStroke(x, '#f1e3c8', 3);
+    x.beginPath(); x.moveTo(66, 36); x.quadraticCurveTo(78, 20, 74, 8); x.quadraticCurveTo(68, 22, 58, 32); x.closePath(); fillStroke(x, '#f1e3c8', 3);
+    // hlava
+    ell(x, 50, 40, 22, 19); fillStroke(x, col, 3.5);
+    // oči
+    x.fillStyle = '#fff6a8'; ell(x, 42, 40, 6, 5, -0.3); x.fill(); x.stroke(); ell(x, 58, 40, 6, 5, 0.3); x.fill(); x.stroke();
+    x.fillStyle = OUT; ell(x, 41, 41, 2.2, 3); x.fill(); ell(x, 57, 41, 2.2, 3); x.fill();
+    // zlé obočí
+    x.lineWidth = 3; x.beginPath(); x.moveTo(34, 32); x.lineTo(46, 36); x.moveTo(66, 32); x.lineTo(54, 36); x.stroke();
+    // tlama se zuby
+    x.beginPath(); x.moveTo(40, 50); x.quadraticCurveTo(50, 58, 60, 50); x.closePath(); fillStroke(x, '#3a0a12', 2.5);
+    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(43, 50); x.lineTo(46, 55); x.lineTo(48, 51); x.moveTo(52, 51); x.lineTo(54, 55); x.lineTo(57, 50); x.fill();
+    // ruce + výbava
+    if (type === 'brute' || type === 'boss') {
+      x.strokeStyle = OUT; x.lineWidth = 8; x.beginPath(); x.moveTo(20, 66); x.lineTo(8, 30); x.stroke(); x.strokeStyle = '#7a4a26'; x.lineWidth = 5; x.stroke();
+      ell(x, 8, 26, 9, 11); fillStroke(x, '#6b3f20', 3);
+    }
+    if (type === 'shaman') {
+      x.strokeStyle = OUT; x.lineWidth = 6; x.beginPath(); x.moveTo(22, 88); x.lineTo(16, 24); x.stroke(); x.strokeStyle = '#5a3a1a'; x.lineWidth = 3; x.stroke();
+      ell(x, 16, 20, 7, 7); fillStroke(x, '#e8f0d8', 2.5); x.fillStyle = '#7dffb0'; x.globalAlpha = 0.4; ell(x, 16, 20, 12, 12); x.fill(); x.globalAlpha = 1;
+    }
+    if (type === 'shield') {
+      x.beginPath(); x.moveTo(8, 44); x.lineTo(30, 40); x.lineTo(32, 78); x.lineTo(18, 88); x.lineTo(6, 78); x.closePath(); fillStroke(x, '#7d8494', 3);
+      x.fillStyle = '#b33a2a'; ell(x, 19, 62, 5, 7); x.fill();
+    }
+    if (type === 'boss') {
+      // koruna
+      x.beginPath(); x.moveTo(34, 26); x.lineTo(36, 10); x.lineTo(43, 20); x.lineTo(50, 6); x.lineTo(57, 20); x.lineTo(64, 10); x.lineTo(66, 26); x.closePath(); fillStroke(x, '#3d3d46', 3);
+      x.fillStyle = '#ff3d3d'; ell(x, 50, 17, 3, 3); x.fill();
+    }
+    cache.set(key, c);
+    return c;
+  }
+
+  /* ---------------- hradba ---------------- */
+  function wall(skinId, w, h) {
+    const key = 'w' + skinId + w + h;
+    if (cache.has(key)) return cache.get(key);
+    const sk = WALL_SKINS.find(s => s.id === skinId) || WALL_SKINS[0];
+    const c = mk(w, h), x = c.getContext('2d');
+    x.fillStyle = sk.b; x.fillRect(0, 0, w, h);
+    const bh = 26, bw = 34;
+    for (let row = 0; row * bh < h; row++) {
+      for (let col = -1; col * bw < w; col++) {
+        const ox = col * bw + (row % 2 ? bw / 2 : 0);
+        rr(x, ox + 2, row * bh + 2, bw - 4, bh - 4, 4);
+        x.fillStyle = (row + col) % 3 ? sk.a : shade(sk.a, -0.08); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(ox + 4, row * bh + 4, bw - 8, 4);
+      }
+    }
+    x.lineWidth = 4; x.strokeStyle = OUT; x.strokeRect(2, 2, w - 4, h - 4);
+    cache.set(key, c);
+    return c;
+  }
+
+  /* ---------------- pozadí světa ---------------- */
+  function background(worldIdx, w, h) {
+    const key = 'bg' + worldIdx + w + h + S.settings.quality;
+    if (cache.has(key)) return cache.get(key);
+    const W = WORLDS[worldIdx];
+    const c = mk(w, h), x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, h * 0.55);
+    g.addColorStop(0, W.sky[0]); g.addColorStop(1, W.sky[1]);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // vzdálené kopce
+    for (let layer = 0; layer < 3; layer++) {
+      x.fillStyle = shade(W.ground[1], -0.15 + layer * 0.12);
+      x.globalAlpha = 0.35 + layer * 0.2;
+      x.beginPath(); x.moveTo(0, h * 0.5);
+      for (let i = 0; i <= 12; i++) x.lineTo(i * w / 12, h * (0.32 + layer * 0.06) + Math.sin(i * 1.7 + layer * 2 + worldIdx) * 26);
+      x.lineTo(w, h * 0.5); x.closePath(); x.fill();
+    }
+    x.globalAlpha = 1;
+    // země
+    const gg = x.createLinearGradient(0, h * 0.42, 0, h);
+    gg.addColorStop(0, W.ground[0]); gg.addColorStop(1, W.ground[1]);
+    x.fillStyle = gg; x.fillRect(0, h * 0.42, w, h * 0.58);
+    // cesta pro démony
+    x.fillStyle = 'rgba(0,0,0,.08)';
+    for (let i = 0; i < 40; i++) { ell(x, rnd(0, w), rnd(h * 0.45, h), rnd(10, 40), rnd(3, 8)); x.fill(); }
+    // dekorace
+    const rng = mulberry(worldIdx * 99 + 7);
+    for (let i = 0; i < 9; i++) decor(x, W.deco, w * 0.45 + rng() * w * 0.55, h * (0.36 + rng() * 0.07), 0.6 + rng() * 0.5, worldIdx);
+    cache.set(key, c);
+    return c;
+  }
+  function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function decor(x, type, px, py, s, wi) {
+    x.save(); x.translate(px, py); x.scale(s, s); x.lineWidth = 3; x.strokeStyle = 'rgba(27,20,32,.6)';
+    switch (type) {
+      case 'tree': case 'pine':
+        x.fillStyle = '#6b4a2a'; x.fillRect(-4, -10, 8, 22);
+        x.fillStyle = type === 'pine' ? '#e8f6ff' : '#3f9a45';
+        x.beginPath(); x.moveTo(0, -60); x.lineTo(26, -6); x.lineTo(-26, -6); x.closePath(); x.fill(); x.stroke();
+        if (type === 'pine') { x.fillStyle = '#4f8f6a'; x.beginPath(); x.moveTo(0, -40); x.lineTo(18, -10); x.lineTo(-18, -10); x.closePath(); x.fill(); }
+        break;
+      case 'rock': x.fillStyle = '#8a8f99'; x.beginPath(); x.moveTo(-30, 10); x.lineTo(-18, -24); x.lineTo(6, -34); x.lineTo(28, 10); x.closePath(); x.fill(); x.stroke(); break;
+      case 'cactus': x.fillStyle = '#4fa35a'; rr(x, -7, -50, 14, 60, 7); x.fill(); x.stroke(); rr(x, -24, -34, 10, 22, 5); x.fill(); x.stroke(); rr(x, 14, -40, 10, 24, 5); x.fill(); x.stroke(); break;
+      case 'reed': x.strokeStyle = '#3f5a2a'; for (let i = -3; i <= 3; i++) { x.beginPath(); x.moveTo(i * 5, 10); x.quadraticCurveTo(i * 8, -20, i * 10, -46); x.stroke(); } break;
+      case 'crystal': x.fillStyle = '#b28cff'; x.beginPath(); x.moveTo(0, -56); x.lineTo(14, -8); x.lineTo(0, 10); x.lineTo(-14, -8); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#e1d0ff'; x.beginPath(); x.moveTo(0, -56); x.lineTo(5, -10); x.lineTo(0, 0); x.closePath(); x.fill(); break;
+      case 'ruin': x.fillStyle = '#9a9a8a'; x.fillRect(-12, -54, 24, 64); x.strokeRect(-12, -54, 24, 64); x.fillRect(-18, -58, 36, 8); break;
+      case 'lava': x.fillStyle = '#ff6a1f'; ell(x, 0, 6, 34, 8); x.fill(); x.fillStyle = '#ffc33a'; ell(x, 0, 6, 18, 4); x.fill(); break;
+      case 'spike': x.fillStyle = '#5b3f6b'; for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(i * 12 - 6, 10); x.lineTo(i * 12, -30 - Math.abs(i) * -6); x.lineTo(i * 12 + 6, 10); x.closePath(); x.fill(); x.stroke(); } break;
+      case 'skull': x.fillStyle = '#e8dcc8'; ell(x, 0, -10, 16, 14); x.fill(); x.stroke(); x.fillStyle = '#2b0d0c'; ell(x, -6, -12, 4, 5); x.fill(); ell(x, 6, -12, 4, 5); x.fill(); break;
+    }
+    x.restore();
+  }
+
+  /* ikona truhly */
+  function chest(type, size = 120) {
+    const key = 'c' + type + size;
+    if (cache.has(key)) return cache.get(key);
+    const C = CHESTS[type];
+    const c = mk(size, size), x = c.getContext('2d'); x.scale(size / 120, size / 120); x.lineJoin = 'round';
+    x.fillStyle = 'rgba(0,0,0,.25)'; ell(x, 60, 106, 44, 8); x.fill();
+    rr(x, 14, 52, 92, 52, 8); fillStroke(x, C.col, 4);
+    x.beginPath(); x.moveTo(14, 56); x.quadraticCurveTo(14, 18, 60, 18); x.quadraticCurveTo(106, 18, 106, 56); x.closePath(); fillStroke(x, shade(C.col, 0.15), 4);
+    x.fillStyle = shade(C.col, -0.35); x.fillRect(14, 50, 92, 8); x.strokeRect(14, 50, 92, 8);
+    [[30], [86]].forEach(([bx]) => { x.fillStyle = shade(C.col, -0.4); x.fillRect(bx - 5, 20, 10, 84); x.strokeStyle = OUT; x.lineWidth = 3; x.strokeRect(bx - 5, 20, 10, 84); });
+    rr(x, 50, 46, 20, 24, 4); fillStroke(x, '#3a3a46', 3);
+    x.fillStyle = '#ffeaa0'; ell(x, 60, 58, 3, 4); x.fill();
+    cache.set(key, c);
+    return c;
+  }
+
+  return { soldier, demon, wall, background, chest, shade, TIER_BASE, rr, ell };
+})();
+
+/* ==========================================================================
+   Metahra: denní odměny, úkoly, úspěchy, battle pass, kolo štěstí,
+   příjem offline, bonus za návrat, turnaj, nabídka dne
+   ========================================================================== */
+'use strict';
+
+const Quests = (() => {
+  const MAP = { kills: 'kill', merges: 'merge', levelsWon: 'win', abilities: 'ability', bosses: 'boss', buys: 'buy', maxTier: 'tier', endless: 'endless' };
+  function seedPick(pool, n, seed) {
+    const arr = pool.slice(); const out = [];
+    let s = seed;
+    while (out.length < n && arr.length) { s = (s * 9301 + 49297) % 233280; out.push(arr.splice(Math.floor(s / 233280 * arr.length), 1)[0]); }
+    return out;
+  }
+  function refresh() {
+    const d = dayNum(), w = weekNum();
+    if (S.quests.day !== d) {
+      S.quests.day = d;
+      S.quests.daily = seedPick(QUEST_POOL_DAILY, 3, d * 7 + 3).map(q => ({ id: q.id, n: q.n, p: 0, done: false }));
+    }
+    if (S.quests.week !== w) {
+      S.quests.week = w;
+      S.quests.weekly = seedPick(QUEST_POOL_WEEKLY, 3, w * 13 + 1).map(q => ({ id: q.id, n: q.n, p: 0, done: false }));
+    }
+  }
+  function progress(statKey, n, absolute) {
+    const id = MAP[statKey]; if (!id || !S.quests) return;
+    refresh();
+    [...S.quests.daily, ...S.quests.weekly].forEach(q => {
+      if (q.id !== id || q.done) return;
+      const before = q.p;
+      q.p = absolute ? Math.max(q.p, n) : q.p + n;
+      if (q.p >= q.n && before < q.n) UI.toast('✅ ' + L('Úkol splněn!', 'Quest complete!'));
+    });
+    UI.badges();
+  }
+  function def(q, weekly) { return (weekly ? QUEST_POOL_WEEKLY : QUEST_POOL_DAILY).find(x => x.id === q.id); }
+  function claim(q, weekly) {
+    if (q.done || q.p < q.n) return null;
+    q.done = true;
+    return grant(def(q, weekly).rew);
+  }
+  function claimable() { refresh(); return [...S.quests.daily, ...S.quests.weekly].filter(q => !q.done && q.p >= q.n).length; }
+  return { refresh, progress, def, claim, claimable };
+})();
+
+const Daily = {
+  canClaim() { return S.daily.lastDay !== dayNum(); },
+  todayIndex() {
+    // série se neztrácí tvrdě: když hráč den vynechá, pokračuje dál (jen se nezvyšuje bonus)
+    return S.daily.streak % 7;
+  },
+  claim() {
+    if (!this.canClaim()) return null;
+    const i = this.todayIndex();
+    S.daily.lastDay = dayNum(); S.daily.streak++;
+    return grant(DAILY[i]);
+  }
+};
+
+const Ach = {
+  tier(a) { return S.ach[a.id] || 0; },
+  value(a) { return S.stats[a.st] || 0; },
+  claimable(a) { const t = this.tier(a); return t < 3 && this.value(a) >= a.t[t]; },
+  claim(a) { if (!this.claimable(a)) return null; const t = this.tier(a); S.ach[a.id] = t + 1; return grant(ACH_REWARD[t]); },
+  count() { return ACHIEVEMENTS.filter(a => this.claimable(a)).length; }
+};
+
+const BP = {
+  SEASON_DAYS: 30,
+  check() {
+    const d = dayNum();
+    if (d - S.bp.start >= this.SEASON_DAYS) {
+      // nová sezóna – nevybrané odměny se nemažou z účtu, jen začne nová sezóna
+      const passed = Math.floor((d - S.bp.start) / this.SEASON_DAYS);
+      S.bp.season += passed; S.bp.start += passed * this.SEASON_DAYS;
+      S.bp.xp = 0; S.bp.free = []; S.bp.prem = []; S.bp.premium = false;
+    }
+  },
+  level() { return Math.min(BP_LEVELS, Math.floor(S.bp.xp / BP_XP)); },
+  daysLeft() { return this.SEASON_DAYS - (dayNum() - S.bp.start); },
+  can(lv, prem) { return lv <= this.level() && !(prem ? S.bp.prem : S.bp.free).includes(lv) && (!prem || S.bp.premium); },
+  claim(lv, prem) {
+    if (!this.can(lv, prem)) return null;
+    (prem ? S.bp.prem : S.bp.free).push(lv);
+    return grant(bpReward(lv, prem));
+  },
+  count() { let n = 0; for (let i = 1; i <= this.level(); i++) { if (this.can(i, false)) n++; if (this.can(i, true)) n++; } return n; }
+};
+
+const Wheel = {
+  freeReady() { return S.wheel.lastFree !== dayNum(); },
+  adLeft() { if (S.wheel.adDay !== dayNum()) { S.wheel.adDay = dayNum(); S.wheel.adSpins = 0; } return Math.max(0, 3 - S.wheel.adSpins); },
+  roll() {
+    let x = Math.random() * WHEEL.reduce((a, b) => a + b.w, 0);
+    for (let i = 0; i < WHEEL.length; i++) { x -= WHEEL[i].w; if (x <= 0) return i; }
+    return 0;
+  }
+};
+
+const Offline = {
+  ratePerMin() { return (4 + S.unlocked * 1.6) * (1 + 0.05 * upLv('treasury')); },
+  pending() {
+    const mins = Math.min(8 * 60, (Date.now() - S.offline.last) / 60000);
+    return mins < 5 ? 0 : Math.floor(mins * this.ratePerMin());
+  },
+  collect(mult = 1) { const g = this.pending() * mult; S.offline.last = Date.now(); if (g > 0) return grant({ gold: g }); return []; },
+  touch() { S.offline.last = Date.now(); }
+};
+
+const Returns = {
+  // bonus za návrat 2., 3. a 7. den od prvního hraní
+  RW: { 1: { gems: 50, chest: 'silver' }, 2: { gems: 80, chest: 'silver' }, 6: { gems: 150, chest: 'gold' } },
+  pending() {
+    const d = dayNum() - S.firstDay;
+    return Object.keys(this.RW).map(Number).find(k => d >= k && !S.ret[k]);
+  },
+  claim() { const k = this.pending(); if (k == null) return null; S.ret[k] = true; return { day: k + 1, got: grant(this.RW[k]) }; }
+};
+
+const Tour = {
+  // víkendový turnaj: sobota + neděle, nekonečný režim, nejlepší vlna
+  active() { const g = new Date().getDay(); return g === 6 || g === 0; },
+  ensure() { if (S.tour.week !== weekNum()) { S.tour.week = weekNum(); S.tour.best = 0; S.tour.claimed = []; } },
+  TIERS: [
+    { wave: 10, rew: { gold: 2000, bp: 300 } },
+    { wave: 20, rew: { gems: 50, bp: 500 } },
+    { wave: 30, rew: { chest: 'gold', bp: 700 } },
+    { wave: 45, rew: { chest: 'legend', gems: 100 } }
+  ],
+  can(i) { this.ensure(); return S.tour.best >= this.TIERS[i].wave && !S.tour.claimed.includes(i); },
+  claim(i) { if (!this.can(i)) return null; S.tour.claimed.push(i); return grant(this.TIERS[i].rew); },
+  endsIn() {
+    const n = new Date(); const g = n.getDay();
+    const end = new Date(n); end.setHours(24, 0, 0, 0); if (g === 6) end.setDate(end.getDate() + 1);
+    return end - n;
+  }
+};
+
+/* nabídka dne v obchodě */
+const Deal = {
+  get() {
+    const d = dayNum();
+    if (S.deal.day !== d) {
+      const opts = [
+        { type: 'chest', chest: 'gold', gems: 220, en: 'Royal Chest', cs: 'Královská truhla' },
+        { type: 'chest', chest: 'legend', gems: 550, en: 'Legendary Chest', cs: 'Legendární truhla' },
+        { type: 'cards', cards: 60, gems: 180, en: '60 Hero Cards', cs: '60 karet hrdinů' },
+        { type: 'gold', gold: 20000, gems: 150, en: '20,000 Gold', cs: '20 000 zlata' }
+      ];
+      S.deal = { day: d, item: opts[d % opts.length], bought: false };
+    }
+    return S.deal;
+  }
+};
+
+/* žebříček – tvé skóre proti soupeřům (počítačem řízení soupeři, označeni) */
+const Board = {
+  rivals(seed, top) {
+    const names = ['IronFist', 'NightOwl', 'Valkyra', 'Bramblethorn', 'Sir Pounce', 'Ashenblade', 'Morningstar', 'Kestrel', 'Grimwald', 'Lady Ember', 'Stonebeard', 'Wolfsbane', 'Runeheart', 'Thistle', 'Darkmoor'];
+    let s = seed; const out = [];
+    for (let i = 0; i < 14; i++) { s = (s * 9301 + 49297) % 233280; out.push({ name: names[i], score: Math.max(3, Math.round(top * (0.25 + s / 233280 * 1.05))), bot: true }); }
+    return out;
+  },
+  weekly() {
+    const me = { name: S.name, score: S.tour.week === weekNum() ? S.tour.best : 0, me: true };
+    const list = this.rivals(weekNum() * 31, 38).concat([me]);
+    return list.sort((a, b) => b.score - a.score);
+  },
+  allTime() {
+    const me = { name: S.name, score: S.endlessBest, me: true };
+    return this.rivals(777, 70).concat([me]).sort((a, b) => b.score - a.score);
+  }
+};
+
+/* ==========================================================================
+   BITVA – spojování vojáků, vlny démonů, hradba, schopnosti, boss
+   Logické rozlišení 1280×720 (na šířku).
+   ========================================================================== */
+'use strict';
+
+const Game = (() => {
+  const W = 1280, H = 720;
+  const COLS = 6, ROWS = 5, CELL = 82;
+  const BX = 28, BY = 150;                 // levý horní roh desky
+  const WALL_X = BX + COLS * CELL + 18;     // 538
+  const WALL_W = 52;
+  const FIELD_X = WALL_X + WALL_W;          // kde démoni útočí
+  const LANE_TOP = 168, LANE_BOT = 560;
+  const WAVES = 10;
+
+  let cv, cx, k = 1, dpr = 1;
+  let B = null;            // stav bitvy
+  let raf = 0, last = 0, running = false;
+  let drag = null;         // tažený voják
+  let shake = 0;
+
+  /* ---------- obtížnost ---------- */
+  /* Síla roste s úrovní u démonů i vojáků stejně (lvlScale); skutečnou obtížnost
+     určuje rel(L): uvnitř světa roste, každý svět přidá. Vylepšení a hrdinové
+     dávají hráči náskok. */
+  function lvlScale(L) { return Math.pow(1.12, L - 1); }
+  function rel(L) { return (L <= 3 ? [0.55, 0.7, 0.85][L - 1] : 1) * (1 + 0.05 * ((L - 1) % LEVELS_PER_WORLD) + 0.08 * Math.floor((L - 1) / LEVELS_PER_WORLD)); }
+  function lvlHp(L) { return 34 * lvlScale(L) * rel(L); }
+  function waveMul(w) { return Math.pow(1.29, w - 1); }
+  function endlessMul(w) { return Math.pow(1.2, w - 1); }
+
+  function wallMax() {
+    const base = 600 * (1 + 0.08 * upLv('wall'));
+    return Math.round(base * (1 + activeHeroBonus('wall') / 100));
+  }
+  function upgMul() { return (1 + Math.min(0.30, 0.02 * upLv('barracks'))) * (1 + activeHeroBonus('dmg') / 100); }
+  function dmgMul() { return lvlScale(B ? B.L : 1) * upgMul(); }
+  function rateMul() { return 1 + activeHeroBonus('rate') / 100; }
+  function goldMul() { return (1 + 0.05 * upLv('treasury')) * (1 + activeHeroBonus('gold') / 100); }
+  function slowMul() { return 1 - activeHeroBonus('slow') / 100; }
+  function cdMul() { return 1 - activeHeroBonus('ability') / 100; }
+  function critChance() { return activeHeroBonus('crit') / 100; }
+  function upChance() { return 0.02 * upLv('forge') + activeHeroBonus('spawn') / 100; }
+  function buyCost() { return Math.max(1, Math.round(10 * (3 + B.L * 0.35) / 3.35 * Math.pow(1.075, B.buys) * (1 - 0.02 * upLv('recruit')))); }
+
+  /* ---------- start bitvy ---------- */
+  function start(opts) {
+    // opts: {level} nebo {endless:true, tournament:bool}
+    const L = opts.endless ? Math.max(5, Math.min(S.unlocked, TOTAL_LEVELS)) : opts.level;
+    const world = opts.endless ? (opts.tournament ? 9 : Math.floor((L - 1) / LEVELS_PER_WORLD)) : Math.floor((L - 1) / LEVELS_PER_WORLD);
+    B = {
+      L, world, endless: !!opts.endless, tournament: !!opts.tournament,
+      board: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      demons: [], shots: [], fx: [], nums: [],
+      coins: Math.round(40 * (3 + L * 0.35) / 3.35), buys: 0,
+      wave: 0, waveT: 2.2, spawnQ: [], spawnT: 0, waveActive: false,
+      wall: 0, wallMaxV: 0, shield: 0, freeze: 0,
+      cds: ABILITIES.map(() => 0), uses: 0,
+      kills: 0, bosses: 0, merges: 0, revived: false,
+      speed: 1, paused: false, over: false, time: 0,
+      towerT: 0, maxTier: 0, earned: 0
+    };
+    B.wallMaxV = wallMax(); B.wall = B.wallMaxV;
+    // 2 startovní rolníci
+    place(0, 2, 1); place(0, 2, 2);
+    if (S.tutorial < 3) B.coins = 60;
+    UI.battleHud(B);
+    running = true; last = performance.now();
+    Portal.gameplayStart();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+
+  function place(tier, r, c) { B.board[r][c] = { tier, pop: 0.0001, cd: Math.random() * 0.5, bob: Math.random() * 6 }; }
+  function emptyCells() { const e = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!B.board[r][c]) e.push([r, c]); return e; }
+
+  function buy() {
+    if (!B || B.over) return;
+    const cost = buyCost();
+    const e = emptyCells();
+    if (!e.length) { UI.toast(L('Deska je plná – spoj vojáky!', 'Board is full – merge soldiers!')); Audio2.play('error'); return; }
+    if (B.coins < cost) { Audio2.play('error'); UI.flash('buy'); return; }
+    B.coins -= cost; B.buys++;
+    // nejdřív políčko nejblíž hradbě
+    e.sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0] - 2) - Math.abs(b[0] - 2)));
+    const [r, c] = e[0];
+    let tier = Math.random() < upChance() ? 1 : 0;
+    place(tier, r, c);
+    stat('buys', 1);
+    Audio2.play('buy'); Audio2.vib(8);
+    if (S.tutorial === 0 && countTier(0) >= 2) { S.tutorial = 1; save(); }
+    UI.battleHud(B);
+  }
+  function countTier(t) { let n = 0; for (const row of B.board) for (const s of row) if (s && s.tier === t) n++; return n; }
+
+  /* ---------- vlny ---------- */
+  function buildWave(w) {
+    const q = [];
+    const world = B.world;
+    const count = B.endless ? 8 + Math.floor(w * 1.6) : 7 + Math.floor(w * 1.5) + Math.floor(B.L / 12);
+    const pool = ['imp', 'imp', 'imp'];
+    if (B.L >= 2 || w >= 3) pool.push('runner');
+    if (B.L >= 3 || w >= 5) pool.push('brute');
+    if (B.L >= 6 || (B.endless && w > 4)) pool.push('flyer');
+    if (B.L >= 12 || (B.endless && w > 8)) pool.push('shaman');
+    if (B.L >= 18 || (B.endless && w > 10)) pool.push('shield');
+    for (let i = 0; i < count; i++) q.push({ type: pick(pool), delay: rnd(0.35, 0.95) * (i < 3 ? 1.4 : 1) });
+    const bossWave = B.endless ? w % 5 === 0 : w === WAVES;
+    if (bossWave) q.push({ type: 'boss', delay: 1.6 });
+    return q;
+  }
+  function startWave() {
+    B.wave++;
+    B.spawnQ = buildWave(B.wave);
+    B.spawnT = 0.5; B.waveActive = true;
+    Audio2.play('wave');
+    const boss = B.spawnQ.some(s => s.type === 'boss');
+    UI.banner(boss ? '☠️ ' + (B.endless ? L('BOSS', 'BOSS') : N(WORLDS[B.world].boss)) : L('Vlna ', 'Wave ') + B.wave + (B.endless ? '' : ' / ' + WAVES), boss);
+    UI.battleHud(B);
+  }
+  function spawnDemon(type) {
+    const d = DEMONS[type];
+    const base = (B.endless ? lvlHp(B.L) * endlessMul(B.wave) : lvlHp(B.L) * waveMul(B.wave));
+    const hp = base * d.hp * (d.boss ? (B.endless ? 1 : 1 + B.L * 0.004) : 1);
+    const tint = d.boss ? Art.shade(DEMONS.boss.col, B.world * 0.04) : null;
+    B.demons.push({
+      type, d, hp, max: hp, x: W + 40 + rnd(0, 40), y: rnd(LANE_TOP + 20, LANE_BOT - 10),
+      spd: d.spd * rnd(0.9, 1.1), atkT: 0, hit: 0, slow: 0, tint, wob: Math.random() * 6,
+      size: d.size * (d.boss ? 1.7 : 1.35), healT: 2
+    });
+    if (d.boss) { Audio2.play('boss'); shake = 10; }
+  }
+
+  /* ---------- smyčka ---------- */
+  function loop(t) {
+    raf = requestAnimationFrame(loop);
+    let dt = Math.min(0.05, (t - last) / 1000); last = t;
+    if (!running) return;
+    if (!B.paused && !B.over) {
+      dt *= B.speed;
+      update(dt);
+    }
+    draw(t / 1000);
+  }
+
+  function update(dt) {
+    B.time += dt;
+    // vlny
+    if (!B.waveActive) {
+      B.waveT -= dt;
+      if (B.waveT <= 0) startWave();
+    } else {
+      B.spawnT -= dt;
+      while (B.spawnQ.length && B.spawnT <= 0) { const s = B.spawnQ.shift(); spawnDemon(s.type); B.spawnT += s.delay; }
+      if (!B.spawnQ.length && !B.demons.length) {
+        B.waveActive = false;
+        if (!B.endless && B.wave >= WAVES) return victory();
+        B.waveT = 2.4;
+        B.coins += Math.round((6 + B.L) * (1 + B.wave * 0.12));
+        UI.battleHud(B);
+      }
+    }
+    // schopnosti – nabíjení
+    for (let i = 0; i < B.cds.length; i++) if (B.cds[i] > 0) B.cds[i] = Math.max(0, B.cds[i] - dt);
+    if (B.shield > 0) B.shield -= dt;
+    if (B.freeze > 0) B.freeze -= dt;
+
+    // vojáci střílí
+    const dmul = dmgMul(), rmul = rateMul(), crit = critChance();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = B.board[r][c]; if (!s) continue;
+      if (s.pop < 1) s.pop = Math.min(1, s.pop + dt * 5);
+      if (drag && drag.s === s) continue;
+      s.cd -= dt;
+      if (s.cd <= 0 && B.demons.length) {
+        const tg = target(); if (!tg) continue;
+        const T = TIERS[s.tier];
+        s.cd = 1 / (T.rate * rmul);
+        const isCrit = Math.random() < crit;
+        const p = cellPos(r, c);
+        B.shots.push({ x: p.x + 20, y: p.y - 22, tg, dmg: T.dmg * dmul * (isCrit ? 2.5 : 1), crit: isCrit, kind: T.proj, sp: 900, tier: s.tier });
+        s.kick = 0.12;
+        Audio2.play('shoot');
+      }
+      if (s.kick > 0) s.kick -= dt;
+    }
+    // věže na hradbě
+    const tw = upLv('tower');
+    if (tw > 0) {
+      B.towerT -= dt;
+      if (B.towerT <= 0 && B.demons.length) {
+        B.towerT = Math.max(0.35, 1.4 - tw * 0.03);
+        const dmg = lvlHp(B.L) * (B.endless ? endlessMul(B.wave) : waveMul(B.wave)) * (0.04 + tw * 0.008);
+        [LANE_TOP + 10, LANE_BOT - 40].forEach(ty => { const tg = target(); if (tg) B.shots.push({ x: WALL_X + 26, y: ty, tg, dmg, kind: 'bolt', sp: 1000, tier: 4 }); });
+      }
+    }
+    // střely
+    for (let i = B.shots.length - 1; i >= 0; i--) {
+      const s = B.shots[i];
+      if (!s.tg || s.tg.hp <= 0) { s.tg = target(); if (!s.tg) { B.shots.splice(i, 1); continue; } }
+      const dx = s.tg.x - s.x, dy = (s.tg.y - s.tg.size * 0.35) - s.y, dd = Math.hypot(dx, dy);
+      const mv = s.sp * dt;
+      if (dd <= mv + 8) { hitDemon(s.tg, s.dmg, s.crit, s.kind); B.shots.splice(i, 1); }
+      else { s.x += dx / dd * mv; s.y += dy / dd * mv; s.a = Math.atan2(dy, dx); }
+    }
+    // démoni
+    const sm = slowMul();
+    for (let i = B.demons.length - 1; i >= 0; i--) {
+      const m = B.demons[i];
+      if (m.hit > 0) m.hit -= dt;
+      m.wob += dt * 8;
+      if (m.d.heal) { m.healT -= dt; if (m.healT <= 0) { m.healT = 3; B.demons.forEach(o => { if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 140) { o.hp = Math.min(o.max, o.hp + o.max * 0.12); fx('heal', o.x, o.y - o.size * 0.5); } }); } }
+      if (B.freeze > 0) continue;
+      const stop = WALL_X + WALL_W + m.size * 0.35;
+      if (m.x > stop) { m.x -= m.spd * sm * dt; }
+      else {
+        m.atkT -= dt;
+        if (m.atkT <= 0) {
+          m.atkT = m.d.boss ? 1.4 : 1.0;
+          if (B.shield <= 0) {
+            const dmg = m.d.dmg * (1 + B.L * 0.035) * (B.endless ? 1 + B.wave * 0.05 : 1);
+            B.wall -= dmg; shake = Math.max(shake, m.d.boss ? 9 : 3);
+            Audio2.play('wall'); Audio2.vib(15);
+            fx('dust', WALL_X + WALL_W, m.y - 10);
+            if (B.wall <= 0) { B.wall = 0; return defeat(); }
+          } else fx('spark', WALL_X + WALL_W + 6, m.y - 20);
+          m.lunge = 0.15;
+        }
+      }
+      if (m.lunge > 0) m.lunge -= dt;
+    }
+    // efekty
+    for (let i = B.fx.length - 1; i >= 0; i--) { const f = B.fx[i]; f.t += dt; if (f.t >= f.life) B.fx.splice(i, 1); }
+    for (let i = B.nums.length - 1; i >= 0; i--) { const n = B.nums[i]; n.t += dt; n.y -= 40 * dt; if (n.t > 0.9) B.nums.splice(i, 1); }
+    if (shake > 0) shake = Math.max(0, shake - dt * 30);
+    UI.battleTick(B);
+  }
+
+  function target() {
+    let best = null, bx = 1e9;
+    for (const m of B.demons) if (m.hp > 0 && m.x < W + 10 && m.x < bx) { bx = m.x; best = m; }
+    return best;
+  }
+
+  function hitDemon(m, dmg, crit, kind) {
+    if (m.hp <= 0) return;
+    if (m.d.armor && kind !== 'holy' && kind !== 'fire' && kind !== 'orb') dmg *= (1 - m.d.armor * 0.5);
+    m.hp -= dmg; m.hit = 0.1;
+    if (S.settings.quality !== 'low') B.nums.push({ x: m.x + rnd(-10, 10), y: m.y - m.size * 0.9, v: dmg, crit, t: 0 });
+    if (kind === 'ice') m.slow = 1;
+    fx(kind === 'fire' || kind === 'dragon' ? 'burst' : 'hit', m.x - 6, m.y - m.size * 0.4, kind);
+    Audio2.play('hit');
+    if (m.hp <= 0) killDemon(m);
+  }
+  function killDemon(m) {
+    const i = B.demons.indexOf(m); if (i >= 0) B.demons.splice(i, 1);
+    const g = Math.max(1, Math.round((3 + B.L * 0.35) * m.d.gold * (1 + B.wave * 0.06) * goldMul()));
+    B.coins += g; B.kills++; B.earned += g;
+    if (m.d.boss) { B.bosses++; shake = 12; fx('boom', m.x, m.y - m.size * 0.4); Portal.happy(); }
+    fx('poof', m.x, m.y - m.size * 0.4, m.d.col);
+    fx('coin', m.x, m.y - m.size, g);
+    Audio2.play('die'); Audio2.play('coin');
+    UI.battleHud(B);
+  }
+
+  function fx(kind, x, y, extra) {
+    if (S.settings.quality === 'low' && (kind === 'hit' || kind === 'dust')) return;
+    const life = { hit: 0.25, burst: 0.4, poof: 0.5, coin: 0.8, dust: 0.4, spark: 0.3, boom: 0.8, merge: 0.6, heal: 0.6, rain: 1.0, fireball: 0.7, freeze: 0.8, shieldfx: 0.6 }[kind] || 0.5;
+    const parts = [];
+    const n = kind === 'merge' ? 18 : kind === 'boom' ? 26 : kind === 'poof' ? 10 : kind === 'rain' ? 0 : 6;
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(60, kind === 'boom' ? 380 : 220); parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: rnd(3, 7) }); }
+    B.fx.push({ kind, x, y, t: 0, life, parts, extra });
+  }
+
+  /* ---------- schopnosti ---------- */
+  function useAbility(i) {
+    if (!B || B.over || B.paused) return;
+    if (B.cds[i] > 0) { Audio2.play('error'); return; }
+    const ab = ABILITIES[i];
+    const base = lvlHp(B.L) * (B.endless ? endlessMul(B.wave) : waveMul(Math.max(1, B.wave)));
+    if (ab.id === 'rain') {
+      B.demons.slice().forEach(m => hitDemon(m, base * 0.9 * upgMul(), false, 'arrow'));
+      fx('rain', 900, 300); Audio2.play('rain');
+    } else if (ab.id === 'fire') {
+      let best = null, bn = -1;
+      B.demons.forEach(m => { const n = B.demons.filter(o => Math.hypot(o.x - m.x, o.y - m.y) < 150).length; if (n > bn) { bn = n; best = m; } });
+      const cx0 = best ? best.x : 820, cy0 = best ? best.y : 360;
+      B.demons.slice().forEach(m => { if (Math.hypot(m.x - cx0, m.y - cy0) < 160) hitDemon(m, base * 3 * upgMul(), false, 'fire'); });
+      fx('fireball', cx0, cy0 - 20); fx('boom', cx0, cy0 - 20); shake = 10; Audio2.play('fire');
+    } else if (ab.id === 'freeze') {
+      B.freeze = 4.5; fx('freeze', 900, 360); Audio2.play('freeze');
+    } else if (ab.id === 'shield') {
+      B.shield = 6; fx('shieldfx', WALL_X + 26, 360); Audio2.play('shield');
+    }
+    B.cds[i] = ab.cd * cdMul();
+    B.uses++; stat('abilities', 1);
+    Audio2.vib(20);
+    UI.battleHud(B);
+  }
+
+  /* ---------- spojování (tažení) ---------- */
+  function cellPos(r, c) { return { x: BX + c * CELL + CELL / 2, y: BY + r * CELL + CELL / 2 + 10 }; }
+  function cellAt(x, y) {
+    const c = Math.floor((x - BX) / CELL), r = Math.floor((y - BY) / CELL);
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+    return [r, c];
+  }
+  function toLogical(e) {
+    const rect = cv.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+  }
+  function onDown(e) {
+    if (!B || B.over || B.paused) return;
+    Audio2.unlock();
+    const p = toLogical(e); const cell = cellAt(p.x, p.y);
+    if (!cell) return;
+    const s = B.board[cell[0]][cell[1]]; if (!s) return;
+    drag = { s, from: cell, x: p.x, y: p.y };
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  }
+  function onMove(e) { if (!drag) return; const p = toLogical(e); drag.x = p.x; drag.y = p.y; }
+  function onUp(e) {
+    if (!drag) return;
+    const p = toLogical(e); const cell = cellAt(p.x, p.y);
+    const [fr, fc] = drag.from; const s = drag.s;
+    drag = null;
+    if (!cell || (cell[0] === fr && cell[1] === fc)) return;
+    const [r, c] = cell; const o = B.board[r][c];
+    if (o && o.tier === s.tier && s.tier < TIERS.length - 1) {
+      // spojení
+      B.board[fr][fc] = null;
+      o.tier++; o.pop = 0.3; o.cd = 0.2;
+      B.merges++; stat('merges', 1);
+      if (o.tier + 1 > B.maxTier) B.maxTier = o.tier + 1;
+      stat('maxTier', o.tier + 1, true);
+      const pp = cellPos(r, c); fx('merge', pp.x, pp.y - 20);
+      Audio2.play('merge', o.tier); Audio2.vib(18);
+      if (S.tutorial === 1) { S.tutorial = 2; save(); }
+      if (o.tier >= 5 && o.tier + 1 > (B._shown || 0)) { B._shown = o.tier + 1; UI.toast('⚔️ ' + N(TIERS[o.tier]) + '!'); }
+    } else {
+      // přesun / prohození
+      B.board[r][c] = s; B.board[fr][fc] = o || null;
+      if (o && o.tier === s.tier) Audio2.play('error');
+    }
+    UI.battleHud(B);
+  }
+
+  /* ---------- konec bitvy ---------- */
+  function victory() {
+    B.over = true; running = true;
+    Portal.gameplayStop(); Audio2.play('win'); Portal.happy();
+    const pct = B.wall / B.wallMaxV;
+    const stars = pct >= 0.8 ? 3 : pct >= 0.45 ? 2 : 1;
+    const L0 = B.L;
+    const prev = S.stars[L0] || 0;
+    if (stars > prev) { S.stars[L0] = stars; stat('stars', stars - prev); }
+    const first = L0 >= S.unlocked;
+    if (first && S.unlocked < TOTAL_LEVELS) S.unlocked = L0 + 1;
+    stat('levelsWon', 1);
+    stat('kills', B.kills); stat('bosses', B.bosses);
+    const gold = Math.round((80 + L0 * 30) * (first ? 1.5 : 1) * (0.6 + stars * 0.2) * goldMul());
+    const gems = first ? 5 + Math.floor(L0 / 5) + (L0 % 10 === 0 ? 25 : 0) : (stars === 3 ? 2 : 0);
+    const bp = 220 + stars * 60;
+    const chest = L0 % 10 === 0 && first ? 'gold' : first && L0 % 5 === 0 ? 'silver' : Math.random() < 0.18 ? 'wood' : null;
+    save(true);
+    UI.result({ win: true, stars, gold, gems, bp, chest, level: L0, first, kills: B.kills });
+  }
+  function defeat() {
+    B.over = true;
+    Portal.gameplayStop();
+    Audio2.play('lose');
+    stat('kills', B.kills); stat('bosses', B.bosses);
+    if (B.endless) {
+      const wave = B.wave;
+      const best = Math.max(S.endlessBest, wave);
+      S.endlessBest = best; stat('bestEndless', wave, true); stat('endless', wave, true);
+      if (B.tournament) { if (S.tour.week !== weekNum()) { S.tour.week = weekNum(); S.tour.best = 0; S.tour.claimed = []; } S.tour.best = Math.max(S.tour.best, wave); }
+      const gold = Math.round((40 + wave * 45) * goldMul());
+      const gems = Math.floor(wave / 5) * 3;
+      save(true);
+      UI.result({ win: false, endless: true, tournament: B.tournament, wave, gold, gems, bp: 60 + wave * 12, kills: B.kills, canRevive: !B.revived });
+      return;
+    }
+    const gold = Math.round((20 + B.L * 8 + B.wave * 6) * goldMul());
+    save(true);
+    UI.result({ win: false, gold, gems: 0, bp: 40 + B.wave * 10, level: B.L, wave: B.wave, kills: B.kills, canRevive: !B.revived });
+  }
+  function revive() {
+    B.revived = true; B.over = false;
+    B.wall = Math.round(B.wallMaxV * 0.6);
+    B.demons.forEach(m => { if (m.x < WALL_X + 200) m.x += 380; });
+    B.shield = 3; B.freeze = 2;
+    Portal.gameplayStart();
+    UI.battleHud(B);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); B = null; drag = null; Portal.gameplayStop(); }
+  function pause(on) { if (!B) return; B.paused = on; if (on) Portal.gameplayStop(); else { Portal.gameplayStart(); last = performance.now(); } }
+  function setSpeed(s) { if (B) B.speed = s; }
+
+  /* ---------- kreslení ---------- */
+  function draw(t) {
+    if (!B) return;
+    cx.save();
+    cx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+    if (shake > 0) cx.translate(rnd(-shake, shake), rnd(-shake, shake) * 0.6);
+    cx.drawImage(Art.background(B.world, W, H), 0, 0);
+
+    // deska
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const x = BX + c * CELL, y = BY + r * CELL;
+      Art.rr(cx, x + 4, y + 4, CELL - 8, CELL - 8, 14);
+      cx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.1)'; cx.fill();
+      cx.lineWidth = 2; cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.stroke();
+    }
+    // zvýraznění možného spojení
+    if (drag) {
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const o = B.board[r][c];
+        if (o && o !== drag.s && o.tier === drag.s.tier) {
+          const x = BX + c * CELL, y = BY + r * CELL;
+          Art.rr(cx, x + 3, y + 3, CELL - 6, CELL - 6, 14);
+          cx.lineWidth = 4; cx.strokeStyle = 'rgba(120,255,160,' + (0.55 + Math.sin(t * 10) * 0.35) + ')'; cx.stroke();
+        }
+      }
+    }
+    // vojáci
+    const eq = tier => (S.skins[tier] && S.skins[tier].eq) || 'classic';
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = B.board[r][c]; if (!s || (drag && drag.s === s)) continue;
+      drawSoldier(s, cellPos(r, c), t, eq(s.tier));
+    }
+    // hradba
+    const wh = LANE_BOT - LANE_TOP + 110;
+    cx.drawImage(Art.wall(S.walls.eq, WALL_W, wh), WALL_X, LANE_TOP - 60);
+    // cimbuří
+    for (let i = 0; i < 8; i++) { cx.fillStyle = Art.shade((WALL_SKINS.find(s => s.id === S.walls.eq) || WALL_SKINS[0]).a, -0.1); cx.fillRect(WALL_X - 4 + (i % 2) * 30, LANE_TOP - 74 + Math.floor(i / 2) * 0, 26, 18); }
+    // věže
+    if (upLv('tower') > 0) [LANE_TOP - 20, LANE_BOT - 40].forEach(ty => { Art.rr(cx, WALL_X - 6, ty - 26, WALL_W + 12, 40, 6); cx.fillStyle = '#6b5a4a'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1b1420'; cx.stroke(); cx.fillStyle = '#c23a3a'; cx.beginPath(); cx.moveTo(WALL_X - 8, ty - 26); cx.lineTo(WALL_X + WALL_W / 2, ty - 52); cx.lineTo(WALL_X + WALL_W + 8, ty - 26); cx.closePath(); cx.fill(); cx.stroke(); });
+    // hrdina na hradbě
+    const hero = HEROES.find(h => h.id === S.hero);
+    if (hero) {
+      cx.save(); cx.translate(WALL_X + WALL_W / 2, LANE_TOP + (LANE_BOT - LANE_TOP) / 2 - 30 + Math.sin(t * 2) * 2);
+      Art.ell(cx, 0, 0, 26, 26); cx.fillStyle = hero.col; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.stroke();
+      cx.font = '28px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(hero.icon, 0, 2);
+      cx.restore();
+    }
+    // štít
+    if (B.shield > 0) {
+      cx.save(); cx.globalAlpha = 0.35 + Math.sin(t * 8) * 0.1;
+      cx.fillStyle = '#7fd0ff'; Art.ell(cx, WALL_X + WALL_W, 360, 70, 260); cx.fill();
+      cx.globalAlpha = 0.8; cx.lineWidth = 4; cx.strokeStyle = '#d6f3ff'; cx.stroke(); cx.restore();
+    }
+    // démoni (seřazení podle y)
+    B.demons.sort((a, b) => a.y - b.y);
+    for (const m of B.demons) drawDemon(m, t);
+    // střely
+    for (const s of B.shots) drawShot(s);
+    // efekty
+    for (const f of B.fx) drawFx(f);
+    // čísla poškození
+    cx.textAlign = 'center'; cx.lineJoin = 'round';
+    for (const n of B.nums) {
+      cx.globalAlpha = 1 - n.t / 0.9;
+      cx.font = (n.crit ? '900 26px ' : '800 18px ') + 'Lilita One, system-ui, sans-serif';
+      cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.strokeText(fmt(n.v), n.x, n.y);
+      cx.fillStyle = n.crit ? '#ffd23f' : '#ffffff'; cx.fillText(fmt(n.v), n.x, n.y);
+    }
+    cx.globalAlpha = 1;
+    // mráz přes obrazovku
+    if (B.freeze > 0) { cx.fillStyle = 'rgba(160,220,255,' + Math.min(0.22, B.freeze * 0.08) + ')'; cx.fillRect(FIELD_X, 0, W - FIELD_X, H); }
+    // tažený voják
+    if (drag) drawSoldier(drag.s, { x: drag.x, y: drag.y + 20 }, t, eq(drag.s.tier), 1.15);
+    // tutoriál – ukazovací ruka
+    if (S.tutorial === 1 && !drag && !B.paused) tutorialHand(t);
+    cx.restore();
+  }
+
+  function drawSoldier(s, p, t, set, scale = 1) {
+    const sz = 92;
+    const sp = Art.soldier(s.tier, set, sz * 2);
+    const pop = s.pop < 1 ? 0.6 + 0.4 * easeBack(s.pop) : 1;
+    const bob = Math.sin(t * 3 + s.bob) * 1.5;
+    const kick = s.kick > 0 ? -4 : 0;
+    // podstavec podle úrovně
+    cx.save();
+    cx.translate(p.x, p.y);
+    cx.fillStyle = Art.TIER_BASE[s.tier]; cx.globalAlpha = 0.85;
+    Art.ell(cx, 0, 26, 30 * scale, 9 * scale); cx.fill(); cx.globalAlpha = 1;
+    cx.scale(pop * scale, pop * scale);
+    cx.drawImage(sp, -sz / 2 + kick, -sz / 2 - 14 + bob, sz, sz);
+    // odznak úrovně
+    cx.restore();
+    cx.save(); cx.translate(p.x - 28 * scale, p.y - 36 * scale);
+    Art.ell(cx, 0, 0, 13, 13); cx.fillStyle = Art.TIER_BASE[s.tier]; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1b1420'; cx.stroke();
+    cx.font = '900 15px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
+    cx.fillText(String(s.tier + 1), 0, 1);
+    cx.restore();
+  }
+  function easeBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function drawDemon(m, t) {
+    const size = m.size * 2.1;
+    const img = Art.demon(m.type, m.tint, 200);
+    cx.save();
+    cx.translate(m.x + (m.lunge > 0 ? -8 : 0), m.y + (m.d.fly ? Math.sin(m.wob) * 6 - 20 : Math.abs(Math.sin(m.wob)) * -3));
+    if (B.freeze > 0) cx.filter = 'hue-rotate(180deg) saturate(0.6) brightness(1.2)';
+    cx.drawImage(img, -size / 2, -size * 0.92, size, size);
+    if (m.hit > 0) { cx.globalAlpha = 0.5; cx.globalCompositeOperation = 'lighter'; cx.drawImage(img, -size / 2, -size * 0.92, size, size); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
+    cx.filter = 'none';
+    // životy
+    const bw = Math.max(36, m.size * 1.3), pr = Math.max(0, m.hp / m.max);
+    if (pr < 1 || m.d.boss) {
+      Art.rr(cx, -bw / 2, -size * 0.98, bw, 8, 4); cx.fillStyle = 'rgba(27,20,32,.8)'; cx.fill();
+      Art.rr(cx, -bw / 2 + 1.5, -size * 0.98 + 1.5, (bw - 3) * pr, 5, 3); cx.fillStyle = m.d.boss ? '#ff3d6e' : '#ff5a3d'; cx.fill();
+    }
+    cx.restore();
+  }
+
+  const PROJ_COL = { stone: '#9a8f80', spear: '#e6ebf2', arrow: '#f1e3c8', slash: '#ffffff', bolt: '#c9d1dc', holy: '#fff6c8', orb: '#7fe0ff', ice: '#b6ecff', fire: '#ff8a1f', bolt2: '#8fc8ff', dragon: '#ff3d1f' };
+  function drawShot(s) {
+    cx.save(); cx.translate(s.x, s.y); cx.rotate(s.a || 0);
+    const col = PROJ_COL[s.kind] || '#fff';
+    if (s.kind === 'arrow' || s.kind === 'spear' || s.kind === 'bolt') {
+      cx.strokeStyle = '#1b1420'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(-16, 0); cx.lineTo(8, 0); cx.stroke();
+      cx.strokeStyle = col; cx.lineWidth = 2.5; cx.stroke();
+      cx.fillStyle = col; cx.beginPath(); cx.moveTo(12, 0); cx.lineTo(4, -4); cx.lineTo(4, 4); cx.closePath(); cx.fill();
+    } else if (s.kind === 'slash') {
+      cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(0, 0, 12, -1.2, 1.2); cx.stroke();
+    } else {
+      const r = s.kind === 'dragon' || s.kind === 'fire' ? 10 : s.kind === 'stone' ? 5 : 8;
+      if (S.settings.quality === 'high') { cx.globalAlpha = 0.35; cx.fillStyle = col; Art.ell(cx, -6, 0, r * 2, r * 1.3); cx.fill(); cx.globalAlpha = 1; }
+      cx.fillStyle = col; Art.ell(cx, 0, 0, r, r); cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#1b1420'; cx.stroke();
+    }
+    cx.restore();
+  }
+
+  function drawFx(f) {
+    const p = f.t / f.life;
+    cx.save();
+    switch (f.kind) {
+      case 'merge': {
+        const cols = (MERGE_FX.find(m => m.id === S.fx.eq) || MERGE_FX[0]).c;
+        cx.globalAlpha = 1 - p;
+        cx.strokeStyle = cols[0]; cx.lineWidth = 6 * (1 - p); Art.ell(cx, f.x, f.y, 20 + p * 60, 20 + p * 60); cx.stroke();
+        f.parts.forEach((q, i) => { cx.fillStyle = cols[i % 2]; Art.ell(cx, f.x + q.vx * p * 0.5, f.y + q.vy * p * 0.5 + p * p * 60, q.r * (1 - p), q.r * (1 - p)); cx.fill(); });
+        break; }
+      case 'poof': case 'boom': case 'burst':
+        cx.globalAlpha = 1 - p;
+        f.parts.forEach((q, i) => { cx.fillStyle = f.kind === 'boom' ? (i % 2 ? '#ffb02e' : '#ff5a1f') : f.kind === 'burst' ? '#ff9a3a' : (i % 2 ? '#3a2a33' : (f.extra || '#e0443a')); Art.ell(cx, f.x + q.vx * p * 0.4, f.y + q.vy * p * 0.4, q.r * (1.4 - p), q.r * (1.4 - p)); cx.fill(); });
+        if (f.kind === 'boom') { cx.fillStyle = 'rgba(255,220,120,' + (0.6 * (1 - p)) + ')'; Art.ell(cx, f.x, f.y, 40 + p * 120, 40 + p * 120); cx.fill(); }
+        break;
+      case 'hit':
+        cx.globalAlpha = 1 - p; cx.strokeStyle = '#fff'; cx.lineWidth = 3;
+        for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cx.beginPath(); cx.moveTo(f.x + Math.cos(a) * 6, f.y + Math.sin(a) * 6); cx.lineTo(f.x + Math.cos(a) * (10 + p * 14), f.y + Math.sin(a) * (10 + p * 14)); cx.stroke(); }
+        break;
+      case 'coin':
+        cx.globalAlpha = 1 - p; cx.font = '800 18px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center';
+        cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.strokeText('+' + f.extra, f.x, f.y - p * 40); cx.fillStyle = '#ffe066'; cx.fillText('+' + f.extra, f.x, f.y - p * 40);
+        break;
+      case 'dust': case 'spark':
+        cx.globalAlpha = 1 - p; f.parts.forEach(q => { cx.fillStyle = f.kind === 'spark' ? '#d6f3ff' : '#c9b89a'; Art.ell(cx, f.x + q.vx * p * 0.3, f.y + q.vy * p * 0.3, q.r, q.r); cx.fill(); });
+        break;
+      case 'heal':
+        cx.globalAlpha = 1 - p; cx.fillStyle = '#7dffb0'; cx.font = '900 22px system-ui'; cx.textAlign = 'center'; cx.fillText('+', f.x, f.y - p * 30);
+        break;
+      case 'rain':
+        cx.globalAlpha = 1 - p * 0.6; cx.strokeStyle = '#f1e3c8'; cx.lineWidth = 3;
+        for (let i = 0; i < 60; i++) { const ax = FIELD_X + ((i * 97) % (W - FIELD_X)), ay = ((i * 53 + p * 1400) % 720); cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(ax + 10, ay + 26); cx.stroke(); }
+        break;
+      case 'fireball':
+        cx.globalAlpha = 1 - p; const g = cx.createRadialGradient(f.x, f.y, 4, f.x, f.y, 160);
+        g.addColorStop(0, '#fff3b0'); g.addColorStop(0.4, '#ff8a1f'); g.addColorStop(1, 'rgba(255,60,20,0)');
+        cx.fillStyle = g; Art.ell(cx, f.x, f.y, 160 * (0.5 + p), 160 * (0.5 + p)); cx.fill();
+        break;
+      case 'freeze':
+        cx.globalAlpha = (1 - p) * 0.7; cx.fillStyle = '#d6f3ff'; cx.fillRect(FIELD_X, 0, W - FIELD_X, H);
+        break;
+      case 'shieldfx':
+        cx.globalAlpha = 1 - p; cx.strokeStyle = '#d6f3ff'; cx.lineWidth = 8; Art.ell(cx, f.x, f.y, 60 + p * 120, 200 + p * 120); cx.stroke();
+        break;
+    }
+    cx.restore();
+  }
+
+  function tutorialHand(t) {
+    // najdi dva stejné vojáky
+    let a = null, b = null;
+    outer: for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = B.board[r][c]; if (!s) continue;
+      for (let r2 = 0; r2 < ROWS; r2++) for (let c2 = 0; c2 < COLS; c2++) {
+        if (r2 === r && c2 === c) continue;
+        const o = B.board[r2][c2]; if (o && o.tier === s.tier) { a = cellPos(r, c); b = cellPos(r2, c2); break outer; }
+      }
+    }
+    if (!a) return;
+    const p = (t % 1.6) / 1.2, q = Math.min(1, p);
+    const x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
+    cx.save(); cx.globalAlpha = p > 1 ? 1 - (p - 1) * 2.5 : 1;
+    cx.font = '54px serif'; cx.fillText('👆', x - 4, y + 34);
+    cx.restore();
+  }
+
+  /* ---------- velikost ---------- */
+  function resize() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    k = Math.min(vw / W, vh / H);
+    dpr = Math.min(window.devicePixelRatio || 1, S && S.settings.quality === 'low' ? 1 : 2);
+    cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
+    cv.width = Math.round(W * k * dpr); cv.height = Math.round(H * k * dpr);
+    const ui = document.getElementById('ui');
+    ui.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  }
+
+  function init() {
+    cv = document.getElementById('cv'); cx = cv.getContext('2d');
+    cv.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('resize', resize);
+    resize();
+  }
+
+  return { init, start, stop, buy, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
+})();
+
+/* ==========================================================================
+   Uživatelské rozhraní – lobby, mapa, bitevní HUD, obchod, hrdinové,
+   kolekce, battle pass, úkoly, úspěchy, kolo štěstí, turnaj, nastavení
+   ========================================================================== */
+'use strict';
+
+const UI = (() => {
+  const $ = s => document.querySelector(s);
+  let screen = 'home';
+  let tabState = { map: null, coll: 'soldiers', collTier: 0, shop: 'gems', lb: 'week', quest: 'daily' };
+
+  function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  function icon(r) {
+    if (!r) return '';
+    const parts = [];
+    if (r.gold) parts.push('🪙 ' + fmt(r.gold));
+    if (r.gems) parts.push('💎 ' + fmt(r.gems));
+    if (r.chest) parts.push('🎁 ' + N(CHESTS[r.chest]));
+    if (r.cards) parts.push('🃏 ' + r.cards);
+    if (r.bp) parts.push('🎖️ ' + r.bp);
+    if (r.hero) parts.push((HEROES.find(h => h.id === r.hero) || {}).icon + ' ' + N(HEROES.find(h => h.id === r.hero)));
+    if (r.skin) { const [s, t] = r.skin.split(':'); parts.push('🎨 ' + N(SKIN_SETS.find(x => x.id === s)) + ' ' + N(TIERS[+t])); }
+    if (r.wall) parts.push('🏰 ' + N(WALL_SKINS.find(x => x.id === r.wall)));
+    if (r.fx) parts.push('✨ ' + N(MERGE_FX.find(x => x.id === r.fx)));
+    if (r.frame) parts.push('🖼️ ' + N(FRAMES.find(x => x.id === r.frame)));
+    return parts.join(' · ');
+  }
+  function soldierImg(tier, set, size = 72) {
+    const c = Art.soldier(tier, set, size * 2); return '<img class="sp" src="' + c.toDataURL() + '" width="' + size + '" height="' + size + '" alt="">';
+  }
+  const imgCache = {};
+  function sImg(tier, set, size) { const k = tier + set + size; return imgCache[k] || (imgCache[k] = soldierImg(tier, set, size)); }
+
+  /* ---------- horní lišta ---------- */
+  function hud() {
+    const g = $('#gold'), m = $('#gems');
+    if (g) g.textContent = fmt(S.gold);
+    if (m) m.textContent = fmt(S.gems);
+  }
+  function badges() {
+    const set = (id, n) => { const b = document.querySelector('[data-badge="' + id + '"]'); if (b) { b.textContent = n > 0 ? n : ''; b.style.display = n > 0 ? '' : 'none'; } };
+    set('daily', Daily.canClaim() ? 1 : 0);
+    set('wheel', Wheel.freeReady() ? 1 : 0);
+    set('quests', Quests.claimable());
+    set('ach', Ach.count());
+    set('pass', BP.count());
+    set('tour', Tour.active() ? [0, 1, 2, 3].filter(i => Tour.can(i)).length || '!' : 0);
+    set('heroes', HEROES.filter(h => S.heroes[h.id] && S.heroes[h.id].lv < 10 && S.heroes[h.id].cards >= HERO_CARDS_NEED[S.heroes[h.id].lv]).length);
+    set('upg', UPGRADES.filter(u => upLv(u.id) < u.max && S.gold >= upCost(u)).length);
+  }
+
+  function topbar() {
+    const fr = FRAMES.find(f => f.id === S.frames.eq) || FRAMES[0];
+    return `<div class="top">
+      <button class="prof" data-go="profile" style="--fr:${fr.c}"><span class="av">${AVATARS[S.avatar] || '🛡️'}</span><span class="pn">${esc(S.name)}<small>${L('Úroveň', 'Level')} ${S.unlocked}</small></span></button>
+      <div class="cur"><span>🪙</span><b id="gold">${fmt(S.gold)}</b><button class="plus" data-go="shop:gold" aria-label="+">+</button></div>
+      <div class="cur"><span>💎</span><b id="gems">${fmt(S.gems)}</b><button class="plus" data-go="shop:gems" aria-label="+">+</button></div>
+      <button class="ib" data-go="settings" aria-label="${L('Nastavení', 'Settings')}">⚙️</button>
+    </div>`;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function nav(active) {
+    const t = [['shop', '🛒', L('Obchod', 'Shop')], ['heroes', '🦸', L('Hrdinové', 'Heroes')], ['home', '⚔️', L('Bitva', 'Battle')], ['upgrades', '🏰', L('Hrad', 'Castle')], ['collection', '🎨', L('Kolekce', 'Collection')]];
+    return '<nav class="nav">' + t.map(([id, ic, n]) => `<button class="${active === id ? 'on' : ''}" data-go="${id}"><i>${ic}</i><span>${n}</span>${id === 'heroes' ? '<em data-badge="heroes"></em>' : id === 'upgrades' ? '<em data-badge="upg"></em>' : ''}</button>`).join('') + '</nav>';
+  }
+
+  function show(name, arg) {
+    Audio2.play('click');
+    if (name.includes(':')) { const [a, b] = name.split(':'); name = a; arg = b; }
+    screen = name;
+    const root = $('#screen');
+    $('#battle').classList.add('hide');
+    root.classList.remove('hide');
+    const f = SCREENS[name]; if (!f) return;
+    root.innerHTML = f(arg);
+    root.scrollTop = 0;
+    bind(root);
+    hud(); badges();
+  }
+
+  function bind(root) {
+    root.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); const g = b.dataset.go; if (MODALS[g.split(':')[0]]) openModal(g); else show(g); });
+    root.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); ACTIONS[b.dataset.act](b.dataset.arg, b); });
+  }
+
+  /* ================= OBRAZOVKY ================= */
+  const SCREENS = {
+    home() {
+      const L0 = Math.min(S.unlocked, TOTAL_LEVELS);
+      const w = Math.floor((L0 - 1) / LEVELS_PER_WORLD);
+      const hero = HEROES.find(h => h.id === S.hero);
+      const off = Offline.pending();
+      return topbar() + `<div class="home">
+        <div class="side left">
+          ${sideBtn('daily', '📅', L('Denní', 'Daily'))}
+          ${sideBtn('wheel', '🎡', L('Kolo', 'Wheel'))}
+          ${sideBtn('quests', '📜', L('Úkoly', 'Quests'))}
+          ${sideBtn('ach', '🏆', L('Úspěchy', 'Trophies'))}
+        </div>
+        <div class="stage">
+          <div class="world-name">${N(WORLDS[w])}</div>
+          <div class="hero-pod"><div class="lineup">${[0, 3, 7, 11].map(t => sImg(t, S.skins[t].eq, 96)).join('')}</div><div class="hero-ic" style="--c:${hero.col}">${hero.icon}</div></div>
+          <button class="play" data-act="play" data-arg="${L0}"><span>${L('HRÁT', 'PLAY')}</span><small>${L('Úroveň', 'Level')} ${L0}</small></button>
+          <div class="row2">
+            <button class="btn2" data-go="map">🗺️ ${L('Mapa', 'Map')}</button>
+            <button class="btn2" data-act="endless">♾️ ${L('Nekonečný', 'Endless')} <small>${L('rekord', 'best')} ${S.endlessBest}</small></button>
+          </div>
+          ${off > 0 ? `<button class="offline" data-go="offline">💤 ${L('Hrad vydělal', 'Castle earned')} <b>🪙 ${fmt(off)}</b></button>` : ''}
+        </div>
+        <div class="side right">
+          ${sideBtn('pass', '🎖️', L('Pass', 'Pass'))}
+          ${sideBtn('tour', '🏅', L('Turnaj', 'Tournament'))}
+          ${sideBtn('lb', '📊', L('Žebříček', 'Ranks'))}
+          ${!S.starter ? `<button class="sbtn hot" data-go="starter"><i>🎁</i><span>${L('Start balíček', 'Starter')}</span></button>` : sideBtn('shop', '💎', L('Obchod', 'Shop'))}
+        </div>
+      </div>` + nav('home');
+    },
+
+    map(worldArg) {
+      const maxW = Math.floor((Math.min(S.unlocked, TOTAL_LEVELS) - 1) / LEVELS_PER_WORLD);
+      let w = worldArg != null ? +worldArg : (tabState.map != null ? tabState.map : maxW);
+      tabState.map = w;
+      const W0 = WORLDS[w];
+      let nodes = '';
+      for (let i = 0; i < LEVELS_PER_WORLD; i++) {
+        const L0 = w * LEVELS_PER_WORLD + i + 1;
+        const locked = L0 > S.unlocked; const st = S.stars[L0] || 0; const boss = i === LEVELS_PER_WORLD - 1;
+        const x = 70 + i * 112, y = 150 + Math.sin(i * 1.1) * 70;
+        nodes += `<button class="node ${locked ? 'lock' : ''} ${boss ? 'boss' : ''} ${L0 === S.unlocked ? 'now' : ''}" style="left:${x}px;top:${y}px" ${locked ? '' : `data-act="play" data-arg="${L0}"`}>
+          <b>${boss ? '☠️' : L0}</b><span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></button>`;
+      }
+      const total = Object.entries(S.stars).filter(([l]) => Math.floor((l - 1) / LEVELS_PER_WORLD) === w).reduce((a, [, s]) => a + s, 0);
+      return topbar() + `<div class="map" style="--s1:${W0.sky[0]};--s2:${W0.sky[1]};--g1:${W0.ground[0]};--g2:${W0.ground[1]}">
+        <div class="maphead">
+          <button class="arrow" ${w > 0 ? `data-go="map:${w - 1}"` : 'disabled'}>◀</button>
+          <div><h2>${L('Svět', 'World')} ${w + 1}: ${N(W0)}</h2><small>☠️ ${N(W0.boss)} · ★ ${total}/30</small></div>
+          <button class="arrow" ${w < maxW && w < WORLDS.length - 1 ? `data-go="map:${w + 1}"` : 'disabled'}>▶</button>
+        </div>
+        <svg class="path" viewBox="0 0 1200 340"><path d="${Array.from({ length: 10 }, (_, i) => (i ? 'L' : 'M') + (98 + i * 112) + ' ' + (178 + Math.sin(i * 1.1) * 70)).join(' ')}"/></svg>
+        <div class="nodes">${nodes}</div>
+        <div class="worlddots">${WORLDS.map((x, i) => `<i class="${i === w ? 'on' : ''} ${i > maxW ? 'lock' : ''}"></i>`).join('')}</div>
+      </div>` + nav('home');
+    },
+
+    upgrades() {
+      return topbar() + `<div class="panel"><h2>🏰 ${L('Vylepšení hradu', 'Castle Upgrades')}</h2>
+        <div class="grid3">${UPGRADES.map(u => {
+          const lv = upLv(u.id), max = lv >= u.max, cost = upCost(u);
+          return `<div class="card up">
+            <div class="ui-ic">${u.icon}</div>
+            <h3>${N(u)} <small>${lv}/${u.max}</small></h3>
+            <p>${L(u.cs_d, u.en_d)}</p>
+            <div class="bar"><i style="width:${lv / u.max * 100}%"></i></div>
+            <button class="btn ${max ? 'off' : S.gold >= cost ? 'ok' : 'no'}" ${max ? 'disabled' : `data-act="upgrade" data-arg="${u.id}"`}>${max ? 'MAX' : '🪙 ' + fmt(cost)}</button>
+          </div>`;
+        }).join('')}</div>
+        <p class="note">💤 ${L('Příjem offline', 'Offline income')}: 🪙 ${fmt(Offline.ratePerMin() * 60)}/${L('hod', 'h')} (max 8 ${L('hod', 'h')})</p>
+      </div>` + nav('upgrades');
+    },
+
+    heroes() {
+      return topbar() + `<div class="panel"><h2>🦸 ${L('Hrdinové', 'Heroes')}</h2>
+        <div class="grid4">${HEROES.map(h => {
+          const own = S.heroes[h.id]; const lv = own ? own.lv : 0; const need = HERO_CARDS_NEED[lv] || 0;
+          const R = RARITY[h.rar];
+          return `<div class="card hero ${own ? '' : 'lock'} ${S.hero === h.id ? 'eq' : ''}" style="--r:${R.c};--c:${h.col}">
+            <div class="hport">${h.icon}</div>
+            <h3>${N(h)}</h3><small class="rar">${N(R)}</small>
+            <p>${L(h.cs_d, h.en_d).replace('{v}', own ? heroVal(h.id) : h.base)}</p>
+            ${own ? `<div class="bar"><i style="width:${lv >= 10 ? 100 : Math.min(100, own.cards / need * 100)}%"></i><span>${lv >= 10 ? 'MAX' : own.cards + '/' + need}</span></div>
+              <div class="hrow"><b>${L('Úr.', 'Lv')} ${lv}</b>
+              ${lv < 10 && own.cards >= need ? `<button class="btn ok sm" data-act="heroUp" data-arg="${h.id}">⬆ 🪙 ${fmt(heroUpCost(lv))}</button>` : ''}
+              ${S.hero === h.id ? `<span class="tag">✔ ${L('Aktivní', 'Active')}</span>` : `<button class="btn sm" data-act="heroEq" data-arg="${h.id}">${L('Vybrat', 'Select')}</button>`}</div>`
+              : `<div class="lockmsg">🔒 ${L('Najdi kartu v truhle', 'Find a card in chests')}</div>`}
+          </div>`;
+        }).join('')}</div></div>` + nav('heroes');
+    },
+
+    collection() {
+      const tab = tabState.coll;
+      let body = '';
+      if (tab === 'soldiers') {
+        const t = tabState.collTier;
+        body = `<div class="tiers">${TIERS.map((T, i) => `<button class="${i === t ? 'on' : ''} ${i + 1 > S.stats.maxTier ? 'dim' : ''}" data-act="collTier" data-arg="${i}">${sImg(i, S.skins[i].eq, 44)}<b>${i + 1}</b></button>`).join('')}</div>
+          <h3 class="ctitle">${N(TIERS[t])} <small>${S.skins[t].own.length}/${SKIN_SETS.length}</small></h3>
+          <div class="grid5">${SKIN_SETS.map(s => {
+            const own = S.skins[t].own.includes(s.id), eq = S.skins[t].eq === s.id;
+            return `<div class="card skin ${own ? '' : 'lock'} ${eq ? 'eq' : ''}" style="--r:${RARITY[s.rar].c}">${sImg(t, s.id, 88)}<h4>${N(s)}</h4><small class="rar">${N(RARITY[s.rar])}</small>
+              ${own ? (eq ? `<span class="tag">✔</span>` : `<button class="btn sm" data-act="skinEq" data-arg="${t}:${s.id}">${L('Použít', 'Equip')}</button>`) : `<button class="btn sm gem" data-act="skinBuy" data-arg="${t}:${s.id}">💎 ${skinPrice(s)}</button>`}</div>`;
+          }).join('')}</div>${collectionBonus()}`;
+      } else if (tab === 'walls') {
+        body = `<div class="grid5">${WALL_SKINS.map(s => cosm('walls', s, `<div class="wallprev" style="--a:${s.a};--b:${s.b}"></div>`)).join('')}</div>`;
+      } else if (tab === 'fx') {
+        body = `<div class="grid5">${MERGE_FX.map(s => cosm('fx', s, `<div class="fxprev" style="--a:${s.c[0]};--b:${s.c[1]}"></div>`)).join('')}</div>`;
+      } else if (tab === 'frames') {
+        body = `<div class="grid5">${FRAMES.map(s => cosm('frames', s, `<div class="frprev" style="--fr:${s.c}">${AVATARS[S.avatar]}</div>`)).join('')}</div>
+          <h3 class="ctitle">${L('Ikona profilu', 'Profile icon')}</h3><div class="avs">${AVATARS.map((a, i) => `<button class="${S.avatar === i ? 'on' : ''}" data-act="avatar" data-arg="${i}">${a}</button>`).join('')}</div>`;
+      }
+      const tabs = [['soldiers', '⚔️', L('Vojáci', 'Soldiers')], ['walls', '🏰', L('Hradby', 'Walls')], ['fx', '✨', L('Efekty', 'Effects')], ['frames', '🖼️', L('Rámečky', 'Frames')]];
+      return topbar() + `<div class="panel"><div class="tabs">${tabs.map(([id, ic, n]) => `<button class="${tab === id ? 'on' : ''}" data-act="collTab" data-arg="${id}">${ic} ${n}</button>`).join('')}</div>${body}</div>` + nav('collection');
+    },
+
+    shop(tab) {
+      if (tab) tabState.shop = tab;
+      const deal = Deal.get();
+      const iap = Portal.iapAvailable();
+      const dItem = deal.item;
+      return topbar() + `<div class="panel shop">
+        <div class="deals">
+          <div class="card deal"><h3>⏰ ${L('Nabídka dne', 'Deal of the Day')}</h3><div class="dico">${dItem.chest ? '<img src="' + Art.chest(dItem.chest, 110).toDataURL() + '" width="90" alt="">' : dItem.cards ? '🃏' : '🪙'}</div><p>${N(dItem)}</p>
+            <button class="btn gem" ${deal.bought ? 'disabled' : 'data-act="buyDeal"'}>${deal.bought ? L('Koupeno', 'Bought') : '💎 ' + dItem.gems}</button></div>
+          ${!S.starter ? `<div class="card deal hot"><h3>🎁 ${L('Startovní balíček', 'Starter Pack')}</h3><p>💎 300 · 🪙 5 000 · ${N(CHESTS.gold)} · 🪓 Ragnar</p><button class="btn ok" ${iap ? 'data-act="iap" data-arg="starter"' : 'disabled'}>${iap ? STARTER_PACK.price : L('V aplikaci', 'In app')}</button></div>` : ''}
+          ${!S.noAds ? `<div class="card deal"><h3>🚫 ${L('Bez reklam', 'No Ads')}</h3><p>${L('Žádné reklamy mezi úrovněmi. Odměny za reklamu zůstanou.', 'No ads between levels. Reward ads stay optional.')}</p><button class="btn ok" ${iap ? 'data-act="iap" data-arg="no_ads"' : 'disabled'}>${iap ? NO_ADS.price : L('V aplikaci', 'In app')}</button></div>` : ''}
+        </div>
+        <h3 class="ctitle">🎁 ${L('Truhly', 'Chests')}</h3>
+        <div class="grid4">${[['wood', 0, true], ['silver', 90], ['gold', 260], ['legend', 680]].map(([c, price, ad]) => `<div class="card chestc" style="--r:${CHESTS[c].col}"><img src="${Art.chest(c, 120).toDataURL()}" width="96" alt=""><h4>${N(CHESTS[c])}</h4>
+          ${ad ? `<button class="btn ad" data-act="adChest">▶ ${L('Zdarma', 'Free')}</button>` : `<button class="btn gem" data-act="buyChest" data-arg="${c}:${price}">💎 ${price}</button>`}</div>`).join('')}</div>
+        <h3 class="ctitle" id="shop-gems">💎 ${L('Gemy', 'Gems')}</h3>
+        <div class="grid5">${SHOP_GEMS.map(p => `<div class="card gemc ${p.best ? 'best' : ''}"><div class="gico">💎</div><h4>${fmt(p.gems)}</h4>${p.bonus ? `<small class="bonus">+${p.bonus} %</small>` : ''}<button class="btn ok" ${iap ? `data-act="iap" data-arg="${p.id}"` : 'disabled'}>${iap ? p.price : L('V aplikaci', 'In app')}</button></div>`).join('')}
+          <div class="card gemc"><div class="gico">📺</div><h4>💎 15</h4><button class="btn ad" data-act="adGems">▶ ${L('Reklama', 'Watch')}</button></div></div>
+        <h3 class="ctitle" id="shop-gold">🪙 ${L('Zlato', 'Gold')}</h3>
+        <div class="grid4">${SHOP_GOLD.map((p, i) => `<div class="card gemc"><div class="gico">🪙</div><h4>${fmt(p.gold)}</h4><button class="btn gem" data-act="buyGold" data-arg="${i}">💎 ${p.gems}</button></div>`).join('')}</div>
+        ${!iap ? `<p class="note">${L('Nákupy za skutečné peníze jsou dostupné v aplikaci pro Android.', 'Real-money purchases are available in the Android app.')}</p>` : ''}
+      </div>` + nav('shop');
+    }
+  };
+  function sideBtn(id, ic, n) { return `<button class="sbtn" data-go="${id}"><i>${ic}</i><span>${n}</span><em data-badge="${id}"></em></button>`; }
+  function heroUpCost(lv) { return Math.round(300 * Math.pow(2.1, lv - 1)); }
+  function skinPrice(s) { return [40, 90, 180, 360][s.rar]; }
+  function cosmPrice(s) { return [0, 120, 240, 480][s.rar]; }
+  function cosm(kind, s, prev) {
+    const own = S[kind].own.includes(s.id), eq = S[kind].eq === s.id;
+    return `<div class="card skin ${own ? '' : 'lock'} ${eq ? 'eq' : ''}" style="--r:${RARITY[s.rar].c}">${prev}<h4>${N(s)}</h4><small class="rar">${N(RARITY[s.rar])}</small>
+      ${own ? (eq ? '<span class="tag">✔</span>' : `<button class="btn sm" data-act="cosEq" data-arg="${kind}:${s.id}">${L('Použít', 'Equip')}</button>`) : s.id === 'season1' ? `<small>🎖️ Pass 50</small>` : `<button class="btn sm gem" data-act="cosBuy" data-arg="${kind}:${s.id}">💎 ${cosmPrice(s)}</button>`}</div>`;
+  }
+  function collectionBonus() {
+    const full = SKIN_SETS.filter(s => TIERS.every((_, t) => S.skins[t].own.includes(s.id))).length;
+    const perTier = TIERS.filter((_, t) => S.skins[t].own.length === SKIN_SETS.length).length;
+    return `<p class="note">🏅 ${L('Kolekce', 'Collections')}: ${perTier}/${TIERS.length} ${L('vojáků kompletně', 'soldiers complete')} · ${L('každá kompletní kolekce = +100 💎', 'each completed collection = +100 💎')}</p>`;
+  }
+
+  /* ================= MODÁLNÍ OKNA ================= */
+  const MODALS = {
+    daily() {
+      const can = Daily.canClaim(), idx = Daily.todayIndex();
+      return `<h2>📅 ${L('Denní odměna', 'Daily Reward')}</h2>
+        <div class="days">${DAILY.map((r, i) => `<div class="day ${i < idx ? 'got' : ''} ${i === idx && can ? 'today' : ''} ${i === 6 ? 'big' : ''}">
+          <small>${L('Den', 'Day')} ${i + 1}</small><div>${r.chest ? '<img src="' + Art.chest(r.chest, 80).toDataURL() + '" width="52" alt="">' : r.gems ? '💎' : '🪙'}</div><b>${r.gold ? fmt(r.gold) : r.gems && !r.chest ? r.gems : N(CHESTS[r.chest]).split(' ')[0]}</b></div>`).join('')}</div>
+        ${can ? `<button class="btn big ok" data-act="dailyClaim">${L('Vyzvednout', 'Claim')}</button>` : `<p class="note">${L('Další odměna zítra. Série pokračuje, i když den vynecháš.', 'Next reward tomorrow. Your streak continues even if you miss a day.')}</p>`}`;
+    },
+    wheel() {
+      const seg = 360 / WHEEL.length;
+      const cols = ['#ff6a3d', '#3d8bff', '#ffcf3f', '#7a3bd1', '#2fae8a', '#ff8a1f', '#c9d1dc', '#e0344f'];
+      return `<h2>🎡 ${L('Kolo štěstí', 'Lucky Wheel')}</h2>
+        <div class="wheel-wrap"><div class="wheel" id="wheel" style="background:conic-gradient(${WHEEL.map((_, i) => cols[i] + ' ' + i * seg + 'deg ' + (i + 1) * seg + 'deg').join(',')})">
+          ${WHEEL.map((r, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(-112px)">${r.chest ? '🎁' : r.gems ? '💎' + r.gems : '🪙' + fmt(r.gold)}</span>`).join('')}</div><div class="wpin">▼</div></div>
+        <div class="row2">
+          <button class="btn ok big" ${Wheel.freeReady() ? 'data-act="spin" data-arg="free"' : 'disabled'}>${Wheel.freeReady() ? L('Zatočit zdarma', 'Free spin') : L('Zdarma zítra', 'Free tomorrow')}</button>
+          <button class="btn ad big" ${Wheel.adLeft() ? 'data-act="spin" data-arg="ad"' : 'disabled'}>▶ ${L('Zatočit', 'Spin')} (${Wheel.adLeft()}/3)</button>
+        </div>`;
+    },
+    quests() {
+      Quests.refresh();
+      const row = (q, wk) => { const d = Quests.def(q, wk); const p = Math.min(q.p, q.n);
+        return `<div class="quest ${q.done ? 'done' : ''}"><div><b>${L(d.cs, d.en).replace('{n}', q.n)}</b><small>${icon(d.rew)}</small><div class="bar"><i style="width:${p / q.n * 100}%"></i><span>${fmt(p)}/${fmt(q.n)}</span></div></div>
+          ${q.done ? '<span class="tag">✔</span>' : `<button class="btn sm ${q.p >= q.n ? 'ok' : 'off'}" ${q.p >= q.n ? `data-act="questClaim" data-arg="${wk ? 'w' : 'd'}:${q.id}"` : 'disabled'}>${L('Vzít', 'Claim')}</button>`}</div>`; };
+      const nextDay = new Date(); nextDay.setHours(24, 0, 0, 0);
+      return `<h2>📜 ${L('Úkoly', 'Quests')}</h2>
+        <h3 class="ctitle">${L('Denní', 'Daily')} <small>⏳ ${hm(nextDay - Date.now())}</small></h3>${S.quests.daily.map(q => row(q, false)).join('')}
+        <h3 class="ctitle">${L('Týdenní', 'Weekly')}</h3>${S.quests.weekly.map(q => row(q, true)).join('')}`;
+    },
+    ach() {
+      return `<h2>🏆 ${L('Úspěchy', 'Achievements')}</h2><div class="achs">${ACHIEVEMENTS.map(a => {
+        const t = Ach.tier(a), v = Ach.value(a), goal = a.t[Math.min(t, 2)];
+        return `<div class="quest ach"><div class="medals">${[0, 1, 2].map(i => `<i class="${i < t ? 'on m' + i : ''}">${['🥉', '🥈', '🥇'][i]}</i>`).join('')}</div>
+          <div><b>${N(a)}</b><small>${L(a.cs_d, a.en_d).replace('{n}', fmt(goal))} · 💎 ${ACH_REWARD[Math.min(t, 2)].gems}</small>
+          <div class="bar"><i style="width:${t >= 3 ? 100 : Math.min(100, v / goal * 100)}%"></i><span>${t >= 3 ? 'MAX' : fmt(Math.min(v, goal)) + '/' + fmt(goal)}</span></div></div>
+          ${t >= 3 ? '<span class="tag">✔</span>' : `<button class="btn sm ${Ach.claimable(a) ? 'ok' : 'off'}" ${Ach.claimable(a) ? `data-act="achClaim" data-arg="${a.id}"` : 'disabled'}>${L('Vzít', 'Claim')}</button>`}</div>`;
+      }).join('')}</div>`;
+    },
+    pass() {
+      BP.check();
+      const lv = BP.level(), xpIn = S.bp.xp % BP_XP;
+      let cols = '';
+      for (let i = 1; i <= BP_LEVELS; i++) {
+        const fr = bpReward(i, false), pr = bpReward(i, true);
+        const cell = (r, prem) => {
+          const got = (prem ? S.bp.prem : S.bp.free).includes(i);
+          const can = BP.can(i, prem);
+          return `<button class="bpc ${prem ? 'prem' : ''} ${got ? 'got' : ''} ${can ? 'can' : ''} ${i > lv ? 'lock' : ''}" ${can ? `data-act="bpClaim" data-arg="${i}:${prem ? 1 : 0}"` : ''} title="${icon(r)}">
+            <i>${bpIcon(r)}</i><small>${bpLabel(r)}</small>${got ? '<em>✔</em>' : prem && !S.bp.premium ? '<em>🔒</em>' : ''}</button>`;
+        };
+        cols += `<div class="bpcol ${i === lv ? 'now' : ''}"><b>${i}</b>${cell(fr, false)}${cell(pr, true)}</div>`;
+      }
+      return `<div class="bphead"><div><h2>🎖️ Battle Pass · ${L('Sezóna', 'Season')} ${S.bp.season}</h2><small>⏳ ${BP.daysLeft()} ${L('dní', 'days')} · ${L('Úroveň', 'Level')} ${lv}/${BP_LEVELS}</small>
+        <div class="bar wide"><i style="width:${lv >= BP_LEVELS ? 100 : xpIn / BP_XP * 100}%"></i><span>${lv >= BP_LEVELS ? 'MAX' : xpIn + '/' + BP_XP + ' XP'}</span></div></div>
+        ${S.bp.premium ? `<span class="tag big">👑 Premium</span>` : `<div class="prembox"><button class="btn gem" data-act="bpPremium">👑 Premium · 💎 950</button>${Portal.iapAvailable() ? `<button class="btn ok sm" data-act="iap" data-arg="bp_premium">${PREMIUM_PASS.price}</button>` : ''}</div>`}</div>
+        <div class="bprows"><div class="bplabels"><span></span><span>${L('Zdarma', 'Free')}</span><span>👑 Premium</span></div><div class="bpscroll" id="bpscroll">${cols}</div></div>
+        <p class="note">${L('Body získáš za bitvy, úkoly a výhry. Hrdina sezóny: 🐉 Drakon (úroveň 50 Premium).', 'Earn points from battles, quests and wins. Season hero: 🐉 Drakon (Premium level 50).')}</p>`;
+    },
+    tour() {
+      Tour.ensure();
+      const act = Tour.active();
+      return `<h2>🏅 ${L('Víkendový turnaj', 'Weekend Tournament')}</h2>
+        <p>${L('Nekonečný režim v Pekelném trůnu. Přežij co nejvíc vln – nejlepší výsledek se počítá.', 'Endless mode at the Infernal Throne. Survive as many waves as you can – your best run counts.')}</p>
+        <p class="big-num">${L('Tvůj rekord', 'Your best')}: <b>${S.tour.best}</b> ${L('vln', 'waves')}</p>
+        <div class="tours">${Tour.TIERS.map((t, i) => `<div class="quest"><div><b>${L('Vlna', 'Wave')} ${t.wave}</b><small>${icon(t.rew)}</small></div>
+          ${S.tour.claimed.includes(i) ? '<span class="tag">✔</span>' : `<button class="btn sm ${Tour.can(i) ? 'ok' : 'off'}" ${Tour.can(i) ? `data-act="tourClaim" data-arg="${i}"` : 'disabled'}>${L('Vzít', 'Claim')}</button>`}</div>`).join('')}</div>
+        ${act ? `<button class="btn big ok" data-act="tourPlay">⚔️ ${L('Hrát turnaj', 'Play tournament')} <small>⏳ ${hm(Tour.endsIn())}</small></button>` : `<p class="note">🔒 ${L('Turnaj běží každou sobotu a neděli.', 'The tournament runs every Saturday and Sunday.')}</p>`}`;
+    },
+    lb() {
+      const wk = tabState.lb === 'week';
+      const list = wk ? Board.weekly() : Board.allTime();
+      return `<h2>📊 ${L('Žebříček', 'Leaderboard')}</h2>
+        <div class="tabs"><button class="${wk ? 'on' : ''}" data-act="lbTab" data-arg="week">${L('Týden (turnaj)', 'Weekly (tournament)')}</button><button class="${!wk ? 'on' : ''}" data-act="lbTab" data-arg="all">${L('Celkově (nekonečný)', 'All-time (endless)')}</button></div>
+        <ol class="lbl">${list.map((p, i) => `<li class="${p.me ? 'me' : ''}"><b>${i + 1}</b><span>${p.me ? AVATARS[S.avatar] : '🤖'} ${esc(p.name)}</span><em>${p.score} ${L('vln', 'waves')}</em></li>`).join('')}</ol>
+        <p class="note">🤖 = ${L('soupeř řízený počítačem', 'computer rival')}</p>`;
+    },
+    settings() {
+      const t = (k, n) => `<label class="tog"><span>${n}</span><input type="checkbox" ${S.settings[k] ? 'checked' : ''} data-set="${k}"><i></i></label>`;
+      return `<h2>⚙️ ${L('Nastavení', 'Settings')}</h2>
+        ${t('music', '🎵 ' + L('Hudba', 'Music'))}${t('sfx', '🔊 ' + L('Zvuky', 'Sound effects'))}${t('vib', '📳 ' + L('Vibrace', 'Vibration'))}
+        <div class="seg"><span>🖥️ ${L('Grafika', 'Graphics')}</span>${['low', 'medium', 'high'].map(q => `<button class="${S.settings.quality === q ? 'on' : ''}" data-act="quality" data-arg="${q}">${{ low: L('Nízká', 'Low'), medium: L('Střední', 'Medium'), high: L('Vysoká', 'High') }[q]}</button>`).join('')}</div>
+        <div class="seg"><span>🌐 ${L('Jazyk', 'Language')}</span><button class="${lang() === 'en' ? 'on' : ''}" data-act="lang" data-arg="en">English</button><button class="${lang() === 'cs' ? 'on' : ''}" data-act="lang" data-arg="cs">Čeština</button></div>
+        <p class="note">Castle Merge: Demon Siege · BrosWars Studio · v1.0</p>`;
+    },
+    profile() {
+      return `<h2>👤 ${L('Profil', 'Profile')}</h2>
+        <label class="fld">${L('Jméno', 'Name')}<input id="pname" maxlength="16" value="${esc(S.name)}"></label>
+        <button class="btn ok" data-act="saveName">${L('Uložit', 'Save')}</button>
+        <div class="stats">${[['⚔️', L('Poražení démoni', 'Demons defeated'), S.stats.kills], ['🔗', L('Spojení', 'Merges'), S.stats.merges], ['🏁', L('Vyhrané úrovně', 'Levels won'), S.stats.levelsWon], ['☠️', L('Bossové', 'Bosses'), S.stats.bosses], ['⭐', L('Hvězdy', 'Stars'), S.stats.stars], ['♾️', L('Nejlepší vlna', 'Best wave'), S.endlessBest], ['🎁', L('Truhly', 'Chests'), S.stats.chests], ['📅', L('Dny hraní', 'Days played'), S.stats.loginDays]].map(([i, n, v]) => `<div><i>${i}</i><small>${n}</small><b>${fmt(v || 0)}</b></div>`).join('')}</div>`;
+    },
+    offline() {
+      const g = Offline.pending();
+      return `<h2>💤 ${L('Vítej zpět!', 'Welcome back!')}</h2><p>${L('Tvůj hrad mezitím vydělal:', 'While you were away your castle earned:')}</p>
+        <p class="big-num">🪙 ${fmt(g)}</p>
+        <div class="row2"><button class="btn ok big" data-act="offCollect" data-arg="1">${L('Vybrat', 'Collect')}</button><button class="btn ad big" data-act="offCollect" data-arg="2">▶ ×2</button></div>`;
+    },
+    starter() {
+      const iap = Portal.iapAvailable();
+      return `<h2>🎁 ${L('Startovní balíček', 'Starter Pack')}</h2>
+        <div class="packrow"><div>💎<b>300</b></div><div>🪙<b>5 000</b></div><div><img src="${Art.chest('gold', 90).toDataURL()}" width="60" alt=""><b>${N(CHESTS.gold)}</b></div><div>🪓<b>Ragnar</b></div></div>
+        <p class="note">${L('Jen jednou! Nejvýhodnější nabídka ve hře.', 'One time only! Best value in the game.')}</p>
+        <button class="btn big ok" ${iap ? 'data-act="iap" data-arg="starter"' : 'disabled'}>${iap ? STARTER_PACK.price : L('Dostupné v aplikaci pro Android', 'Available in the Android app')}</button>`;
+    }
+  };
+  function bpIcon(r) { return r.hero ? '🐉' : r.skin ? '🎨' : r.wall ? '🏰' : r.fx ? '✨' : r.chest ? '<img src="' + Art.chest(r.chest, 60).toDataURL() + '" width="34" alt="">' : r.gems ? '💎' : r.cards ? '🃏' : '🪙'; }
+  function bpLabel(r) { return r.hero ? 'Drakon' : r.skin ? L('Skin', 'Skin') : r.wall ? L('Hradba', 'Wall') : r.fx ? L('Efekt', 'FX') : r.chest ? '' : r.gems ? r.gems : r.cards ? r.cards : fmt(r.gold); }
+  function hm(ms) { const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return h + L(' h ', 'h ') + m + ' min'; }
+
+  function openModal(name) {
+    Audio2.play('click');
+    const [n, arg] = name.split(':');
+    const m = $('#modal');
+    m.innerHTML = `<div class="mbox m-${n}"><button class="x" aria-label="close">✕</button>${MODALS[n](arg)}</div>`;
+    m.classList.remove('hide');
+    m.querySelector('.x').onclick = closeModal;
+    m.onclick = e => { if (e.target === m) closeModal(); };
+    bind(m);
+    m.querySelectorAll('[data-set]').forEach(i => i.onchange = () => { S.settings[i.dataset.set] = i.checked; Audio2.applySettings(); save(); });
+    m.dataset.open = n;
+    if (n === 'pass') { const sc = m.querySelector('#bpscroll'); if (sc) sc.scrollLeft = Math.max(0, (BP.level() - 3) * 92); }
+  }
+  function closeModal() {
+    const m = $('#modal'); m.classList.add('hide'); m.innerHTML = ''; m.dataset.open = '';
+    if (screen && $('#battle').classList.contains('hide')) { const keep = $('#screen').scrollTop; show(screen); $('#screen').scrollTop = keep; }
+  }
+  function refreshModal() { const m = $('#modal'); if (m.dataset.open) openModal(m.dataset.open); }
+
+  /* ---------- odměny ---------- */
+  function rewards(title, got, after) {
+    if (!got || !got.length) { after && after(); return; }
+    const rare = got.some(g => g.rar >= 2);
+    Audio2.play(rare ? 'rare' : 'coin');
+    const r = $('#reward');
+    r.innerHTML = `<div class="rbox"><h2>${title}</h2><div class="items">${got.map((g, i) => `<div class="it" style="--r:${g.rar != null ? RARITY[g.rar].c : '#ffffff33'};animation-delay:${i * 0.12}s"><i>${g.icon}</i><span>${g.txt}</span></div>`).join('')}</div><button class="btn big ok">${L('Super!', 'Awesome!')}</button></div>`;
+    r.classList.remove('hide');
+    r.querySelector('button').onclick = () => { r.classList.add('hide'); r.innerHTML = ''; hud(); badges(); after && after(); };
+  }
+  function chestOpen(type, got, after) {
+    const r = $('#reward');
+    r.innerHTML = `<div class="chestanim"><img src="${Art.chest(type, 240).toDataURL()}" width="220" alt=""><p>${N(CHESTS[type])}</p><small>${L('Klepni pro otevření', 'Tap to open')}</small></div>`;
+    r.classList.remove('hide');
+    const box = r.querySelector('.chestanim');
+    box.onclick = () => {
+      box.classList.add('open'); Audio2.play('chest'); Audio2.vib(40);
+      setTimeout(() => rewards(N(CHESTS[type]), got, after), 650);
+    };
+  }
+
+  /* ================= AKCE ================= */
+  const ACTIONS = {
+    play(L0) { startBattle({ level: +L0 }); },
+    endless() { startBattle({ endless: true }); },
+    tourPlay() { closeModal(); startBattle({ endless: true, tournament: true }); },
+    upgrade(id) {
+      const u = UPGRADES.find(x => x.id === id);
+      if (upLv(id) >= u.max) return;
+      if (!spendGold(upCost(u))) { Audio2.play('error'); toast(L('Nedostatek zlata', 'Not enough gold')); return; }
+      S.up[id] = upLv(id) + 1; Audio2.play('merge', upLv(id)); save(); show('upgrades');
+    },
+    heroUp(id) {
+      const h = S.heroes[id]; const need = HERO_CARDS_NEED[h.lv]; const cost = heroUpCost(h.lv);
+      if (h.cards < need) return;
+      if (!spendGold(cost)) { Audio2.play('error'); toast(L('Nedostatek zlata', 'Not enough gold')); return; }
+      h.cards -= need; h.lv++; Audio2.play('rare'); save(); show('heroes');
+    },
+    heroEq(id) { S.hero = id; save(); show('heroes'); },
+    collTab(t) { tabState.coll = t; show('collection'); },
+    collTier(t) { tabState.collTier = +t; show('collection'); },
+    skinEq(a) { const [t, s] = a.split(':'); S.skins[t].eq = s; save(); show('collection'); },
+    skinBuy(a) {
+      const [t, s] = a.split(':'); const set = SKIN_SETS.find(x => x.id === s);
+      if (!spendGems(skinPrice(set))) { noGems(); return; }
+      S.skins[t].own.push(s); S.skins[t].eq = s; checkCollections(); Audio2.play('rare'); save(); show('collection');
+    },
+    cosEq(a) { const [k, id] = a.split(':'); S[k].eq = id; save(); show('collection'); },
+    cosBuy(a) {
+      const [k, id] = a.split(':'); const list = k === 'walls' ? WALL_SKINS : k === 'fx' ? MERGE_FX : FRAMES; const s = list.find(x => x.id === id);
+      if (!spendGems(cosmPrice(s))) { noGems(); return; }
+      S[k].own.push(id); S[k].eq = id; Audio2.play('rare'); save(); show('collection');
+    },
+    avatar(i) { S.avatar = +i; save(); show('collection'); },
+    dailyClaim() { const got = Daily.claim(); closeModal(); const i = (S.daily.streak - 1) % 7; const r = DAILY[i]; if (r.chest) { /* truhla už otevřena v grant */ } rewards(L('Denní odměna', 'Daily Reward'), got); save(); },
+    spin(kind, btn) {
+      const go = () => {
+        const idx = Wheel.roll(); const seg = 360 / WHEEL.length;
+        const wh = document.getElementById('wheel');
+        const deg = 360 * 6 + (360 - (idx * seg + seg / 2));
+        wh.style.transition = 'transform 3.6s cubic-bezier(.12,.7,.1,1)'; wh.style.transform = 'rotate(' + deg + 'deg)';
+        document.querySelectorAll('.mbox.m-wheel button').forEach(b => b.disabled = true);
+        let tick = 0; const iv = setInterval(() => { Audio2.play('spin'); if (++tick > 26) clearInterval(iv); }, 120);
+        setTimeout(() => { const r = WHEEL[idx]; const got = grant({ gold: r.gold, gems: r.gems, chest: r.chest }); save(); closeModal(); rewards(L('Výhra!', 'You won!'), got); }, 3800);
+      };
+      if (kind === 'free') { S.wheel.lastFree = dayNum(); save(); go(); }
+      else Portal.rewarded().then(ok => { if (ok) { S.wheel.adSpins++; save(); go(); } });
+    },
+    questClaim(a) { const [k, id] = a.split(':'); const q = (k === 'w' ? S.quests.weekly : S.quests.daily).find(x => x.id === id); const got = Quests.claim(q, k === 'w'); save(); refreshModal(); rewards(L('Úkol splněn', 'Quest complete'), got); },
+    achClaim(id) { const got = Ach.claim(ACHIEVEMENTS.find(a => a.id === id)); save(); refreshModal(); rewards(L('Úspěch!', 'Achievement!'), got); },
+    bpClaim(a) { const [lv, p] = a.split(':'); const got = BP.claim(+lv, p === '1'); save(); refreshModal(); rewards('Battle Pass', got); },
+    bpPremium() { if (!spendGems(950)) { noGems(); return; } S.bp.premium = true; Audio2.play('rare'); save(); refreshModal(); },
+    tourClaim(i) { const got = Tour.claim(+i); save(); refreshModal(); rewards(L('Turnaj', 'Tournament'), got); },
+    lbTab(t) { tabState.lb = t; refreshModal(); },
+    quality(q) { S.settings.quality = q; save(); Game.resize(); refreshModal(); },
+    lang(l) { S.settings.lang = l; save(); document.documentElement.lang = l; closeModal(); },
+    saveName() { const v = (document.getElementById('pname').value || '').trim().slice(0, 16); if (v) { S.name = v; save(); } closeModal(); },
+    offCollect(m) {
+      const go = mult => { const got = Offline.collect(mult); save(); closeModal(); rewards(L('Příjem offline', 'Offline income'), got); };
+      if (m === '2') Portal.rewarded().then(ok => go(ok ? 2 : 1)); else go(1);
+    },
+    buyDeal() {
+      const d = Deal.get(); if (d.bought) return;
+      if (!spendGems(d.item.gems)) { noGems(); return; }
+      d.bought = true; save();
+      if (d.item.chest) { const got = openChest(d.item.chest); chestOpen(d.item.chest, got, () => show('shop')); }
+      else rewards(L('Nabídka dne', 'Deal of the Day'), grant(d.item.cards ? { cards: d.item.cards } : { gold: d.item.gold }), () => show('shop'));
+    },
+    buyChest(a) { const [c, p] = a.split(':'); if (!spendGems(+p)) { noGems(); return; } const got = openChest(c); chestOpen(c, got, () => show('shop')); },
+    adChest() { Portal.rewarded().then(ok => { if (!ok) return; const got = openChest('wood'); chestOpen('wood', got, () => show('shop')); }); },
+    adGems() { Portal.rewarded().then(ok => { if (!ok) return; rewards('💎', grant({ gems: 15 }), () => show('shop')); }); },
+    buyGold(i) { const p = SHOP_GOLD[+i]; if (!spendGems(p.gems)) { noGems(); return; } rewards('🪙', grant({ gold: p.gold }), () => show('shop')); },
+    iap(id) {
+      Portal.purchase(id).then(ok => {
+        if (!ok) { toast(L('Nákup se nepodařil', 'Purchase failed')); return; }
+        S.purchases.push({ id, t: Date.now() });
+        let got = [];
+        if (id === 'starter') { S.starter = true; got = grant({ gems: STARTER_PACK.gems, gold: STARTER_PACK.gold, hero: STARTER_PACK.hero, chest: STARTER_PACK.chest }); }
+        else if (id === 'no_ads') { S.noAds = true; got = [{ icon: '🚫', txt: L('Reklamy vypnuty', 'Ads removed') }]; }
+        else if (id === 'bp_premium') { S.bp.premium = true; got = [{ icon: '👑', txt: 'Premium Pass' }]; }
+        else { const p = SHOP_GEMS.find(x => x.id === id); if (p) got = grant({ gems: p.gems }); }
+        save(true); closeModal(); rewards(L('Děkujeme!', 'Thank you!'), got, () => show(screen));
+      });
+    }
+  };
+  function noGems() { Audio2.play('error'); toast(L('Nedostatek gemů', 'Not enough gems')); }
+  function checkCollections() {
+    S.collDone = S.collDone || [];
+    TIERS.forEach((_, t) => { if (S.skins[t].own.length === SKIN_SETS.length && !S.collDone.includes(t)) { S.collDone.push(t); addGems(100); toast('🏅 ' + L('Kolekce kompletní! +100 💎', 'Collection complete! +100 💎')); } });
+  }
+
+  /* ================= BITVA ================= */
+  function startBattle(opts) {
+    $('#modal').classList.add('hide');
+    $('#screen').classList.add('hide');
+    const b = $('#battle'); b.classList.remove('hide');
+    b.innerHTML = `
+      <div class="bt-top">
+        <button class="ib" id="bpause" aria-label="pause">⏸</button>
+        <div class="wallhp"><span>🏰</span><div class="bar hp"><i id="hpbar"></i><span id="hptxt"></span></div></div>
+        <div class="wave" id="wave"></div>
+        <div class="coins">🪙 <b id="coins">0</b></div>
+        <button class="ib" id="bspeed" aria-label="speed">▶ ×1</button>
+      </div>
+      <div class="bt-bot">
+        <button class="buy" id="bbuy"><i>➕</i><span>${L('Naverbovat', 'Recruit')}</span><b id="bcost">🪙 10</b></button>
+        <div class="abils">${ABILITIES.map((a, i) => `<button class="ab" data-ab="${i}"><i>${a.icon}</i><span>${N(a)}</span><em></em></button>`).join('')}</div>
+      </div>
+      <div id="banner" class="banner hide"></div>`;
+    $('#bbuy').onclick = () => { Audio2.unlock(); Game.buy(); };
+    $('#bpause').onclick = () => pauseMenu();
+    $('#bspeed').onclick = () => { if (S.unlocked < 4 && !opts.endless) { toast(L('Zrychlení od úrovně 4', 'Speed-up unlocks at level 4')); return; } const sp = Game.B.speed === 1 ? 2 : 1; Game.setSpeed(sp); $('#bspeed').textContent = '▶ ×' + sp; };
+    b.querySelectorAll('[data-ab]').forEach(x => x.onclick = () => Game.useAbility(+x.dataset.ab));
+    Game.start(opts);
+  }
+  let hudCache = {};
+  function battleHud(B) {
+    if (!B) return;
+    const set = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; const e = document.getElementById(id); if (e) e.textContent = v; } };
+    set('coins', fmt(B.coins));
+    const cost = Game.buyCost();
+    set('bcost', '🪙 ' + fmt(cost));
+    const bb = document.getElementById('bbuy'); if (bb) bb.classList.toggle('cant', B.coins < cost);
+    set('wave', B.endless ? '♾️ ' + L('Vlna ', 'Wave ') + B.wave : L('Vlna ', 'Wave ') + Math.max(1, B.wave) + '/10');
+    battleTick(B);
+  }
+  function battleTick(B) {
+    const hp = document.getElementById('hpbar');
+    if (hp) { hp.style.width = (B.wall / B.wallMaxV * 100) + '%'; const t = fmt(Math.max(0, B.wall)) + ' / ' + fmt(B.wallMaxV); if (hudCache.hpt !== t) { hudCache.hpt = t; document.getElementById('hptxt').textContent = t; } }
+    document.querySelectorAll('[data-ab]').forEach((x, i) => {
+      const cd = B.cds[i]; const f = cd > 0 ? cd / (ABILITIES[i].cd) : 0;
+      x.style.setProperty('--cd', Math.min(1, f));
+      x.classList.toggle('ready', cd <= 0);
+      const em = x.querySelector('em'); const v = cd > 0 ? Math.ceil(cd) + 's' : '';
+      if (em.textContent !== v) em.textContent = v;
+    });
+    const bb = document.getElementById('bbuy'); if (bb) { const c = Game.buyCost(); bb.classList.toggle('cant', B.coins < c); }
+    const cn = document.getElementById('coins'); if (cn && hudCache.coins !== fmt(B.coins)) { hudCache.coins = fmt(B.coins); cn.textContent = hudCache.coins; }
+    // tutoriál – šipka na tlačítko verbování
+    const bbt = document.getElementById('bbuy'); if (bbt) bbt.classList.toggle('hint', S.tutorial === 0 || (S.tutorial === 2 && B.wave < 2));
+  }
+  function banner(txt, boss) {
+    const b = document.getElementById('banner'); if (!b) return;
+    b.textContent = txt; b.className = 'banner' + (boss ? ' boss' : '');
+    clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('hide'), 1600);
+  }
+  function flash(id) { const e = document.getElementById(id === 'buy' ? 'bbuy' : id); if (e) { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); } }
+
+  function pauseMenu() {
+    Game.pause(true);
+    const m = $('#modal');
+    m.innerHTML = `<div class="mbox pause"><h2>⏸ ${L('Pauza', 'Paused')}</h2>
+      <button class="btn big ok" id="pres">▶ ${L('Pokračovat', 'Resume')}</button>
+      <button class="btn big" id="pset">⚙️ ${L('Nastavení', 'Settings')}</button>
+      <button class="btn big no" id="pquit">🏳️ ${L('Opustit bitvu', 'Leave battle')}</button></div>`;
+    m.classList.remove('hide'); m.dataset.open = '';
+    m.onclick = null;
+    $('#pres').onclick = () => { m.classList.add('hide'); m.innerHTML = ''; Game.pause(false); };
+    $('#pset').onclick = () => { openModal('settings'); const x = m.querySelector('.x'); x.onclick = () => { pauseMenu(); }; };
+    $('#pquit').onclick = () => { m.classList.add('hide'); m.innerHTML = ''; Game.stop(); show('home'); };
+  }
+
+  function result(r) {
+    const m = $('#modal');
+    const stars = r.win ? '<div class="stars3">' + [1, 2, 3].map(i => `<i class="${i <= r.stars ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</i>`).join('') + '</div>' : '';
+    const title = r.win ? L('VÍTĚZSTVÍ!', 'VICTORY!') : r.endless ? (r.tournament ? L('Turnaj', 'Tournament') : L('Nekonečný režim', 'Endless')) : L('Hradba padla', 'The wall fell');
+    const items = [['🪙', fmt(r.gold)], r.gems ? ['💎', r.gems] : null, ['🎖️', r.bp + ' XP'], r.chest ? ['🎁', N(CHESTS[r.chest])] : null].filter(Boolean);
+    m.innerHTML = `<div class="mbox result ${r.win ? 'win' : 'lose'}">
+      <h1>${title}</h1>${stars}
+      ${r.endless ? `<p class="big-num">${L('Vlna', 'Wave')} <b>${r.wave}</b>${r.wave >= S.endlessBest ? ' · 🏆 ' + L('Nový rekord!', 'New record!') : ''}</p>` : r.win ? '' : `<p>${L('Vlna', 'Wave')} ${r.wave}/10 · ${L('Zkus vylepšit hrad nebo hrdinu.', 'Try upgrading your castle or hero.')}</p>`}
+      <div class="rew">${items.map(([i, t]) => `<div><i>${i}</i><b>${t}</b></div>`).join('')}</div>
+      <div class="row2">
+        ${r.canRevive ? `<button class="btn ad big" id="rrev">▶ ${L('Oživit hradbu', 'Revive wall')}</button>` : ''}
+        <button class="btn ad big" id="rx2">▶ ${L('Odměna ×2', 'Reward ×2')}</button>
+        <button class="btn ok big" id="rok">${r.win ? L('Pokračovat', 'Continue') : L('Vybrat', 'Collect')}</button>
+      </div>
+      ${r.win && r.level < TOTAL_LEVELS ? `<button class="btn big next" id="rnext">⚔️ ${L('Další úroveň', 'Next level')} ${r.level + 1}</button>` : !r.win && !r.endless ? `<button class="btn big next" id="rretry">↻ ${L('Zkusit znovu', 'Try again')}</button>` : ''}
+    </div>`;
+    m.classList.remove('hide'); m.onclick = null; m.dataset.open = '';
+    let claimed = false;
+    const give = mult => {
+      if (claimed) return; claimed = true;
+      const got = grant({ gold: r.gold * mult, gems: r.gems * mult, bp: r.bp });
+      if (r.chest) { const cg = openChest(r.chest); got.push(...cg); }
+      save(true);
+      return got;
+    };
+    const finish = (next, mult = 1) => {
+      const got = give(mult);
+      m.classList.add('hide'); m.innerHTML = '';
+      Game.stop();
+      const after = () => {
+        Portal.interstitial().then(() => {
+          if (next === 'next') startBattle({ level: r.level + 1 });
+          else if (next === 'retry') startBattle({ level: r.level });
+          else show(r.win && S.unlocked <= 3 ? 'home' : r.endless ? 'home' : 'map');
+        });
+      };
+      if (got && got.length) rewards(r.win ? L('Odměny', 'Rewards') : L('Odměny', 'Rewards'), got, after); else after();
+    };
+    const rev = document.getElementById('rrev');
+    if (rev) rev.onclick = () => Portal.rewarded().then(ok => { if (ok) { m.classList.add('hide'); m.innerHTML = ''; Game.revive(); } });
+    document.getElementById('rx2').onclick = () => Portal.rewarded().then(ok => finish(r.win ? 'next' : 'menu', ok ? 2 : 1));
+    document.getElementById('rok').onclick = () => finish('menu');
+    const nx = document.getElementById('rnext'); if (nx) nx.onclick = () => finish('next');
+    const rt = document.getElementById('rretry'); if (rt) rt.onclick = () => finish('retry');
+  }
+
+  /* ---------- drobnosti ---------- */
+  function toast(t) {
+    const box = $('#toasts'); if (!box) return;
+    const e = el(`<div class="toast">${t}</div>`); box.appendChild(e);
+    setTimeout(() => e.classList.add('out'), 1800); setTimeout(() => e.remove(), 2300);
+  }
+  function fakeAd(label, ms) {
+    return new Promise(res => {
+      const d = el(`<div class="fakead"><div><b>📺 ${label}</b><div class="bar"><i></i></div></div></div>`);
+      document.getElementById('ui').appendChild(d);
+      requestAnimationFrame(() => d.querySelector('i').style.transition = 'width ' + ms + 'ms linear');
+      requestAnimationFrame(() => requestAnimationFrame(() => d.querySelector('i').style.width = '100%'));
+      setTimeout(() => { d.remove(); res(); }, ms + 100);
+    });
+  }
+
+  /* spuštění – uvítací řetězec odměn */
+  function welcomeChain() {
+    const steps = [];
+    const ret = Returns.pending(); if (ret != null) steps.push(() => { const r = Returns.claim(); rewards('🎉 ' + L('Bonus za návrat – den ', 'Welcome back bonus – day ') + r.day, r.got, next); });
+    if (Offline.pending() > 0) steps.push(() => { openModal('offline'); const m = $('#modal'); const obs = new MutationObserver(() => { if (m.classList.contains('hide')) { obs.disconnect(); next(); } }); obs.observe(m, { attributes: true }); });
+    if (Daily.canClaim() && S.stats.levelsWon > 0) steps.push(() => { openModal('daily'); const m = $('#modal'); const obs = new MutationObserver(() => { if (m.classList.contains('hide')) { obs.disconnect(); next(); } }); obs.observe(m, { attributes: true }); });
+    let i = 0;
+    function next() { const f = steps[i++]; if (f) setTimeout(f, 200); }
+    next();
+  }
+
+  return { show, hud, badges, toast, rewards, chestOpen, openModal, closeModal, startBattle, battleHud, battleTick, banner, flash, result, fakeAd, welcomeChain, get screen() { return screen; } };
+})();
+
+/* ==========================================================================
+   Start hry
+   ========================================================================== */
+'use strict';
+
+(function boot() {
+  load();
+  // cloud (CrazyGames účet) – použije se jen když má víc postupu; lokální postup se nikdy nemaže
+  document.documentElement.lang = lang();
+
+  // den hraní
+  const d = dayNum();
+  if (S.lastDay !== d) { S.lastDay = d; S.stats.loginDays = (S.stats.loginDays || 0) + 1; }
+  BP.check(); Quests.refresh();
+  save(true);
+
+  Game.init();
+  const unlock = () => Audio2.unlock();
+  window.addEventListener('pointerdown', unlock, { once: false, passive: true });
+  window.addEventListener('keydown', unlock, { once: true });
+
+  // klávesy na PC
+  window.addEventListener('keydown', e => {
+    if (!Game.B || Game.B.over) return;
+    if (e.code === 'Space') { e.preventDefault(); Game.buy(); }
+    const n = +e.key; if (n >= 1 && n <= 4) Game.useAbility(n - 1);
+    if (e.code === 'Escape' || e.code === 'KeyP') document.getElementById('bpause') && document.getElementById('bpause').click();
+  });
+
+  // pauza při skrytí okna
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { Offline.touch(); save(true); if (Game.B && !Game.B.over && !Game.B.paused) document.getElementById('bpause').click(); }
+  });
+  window.addEventListener('pagehide', () => { Offline.touch(); save(true); });
+
+  Portal.init().then(() => {
+    try {
+      const c = Portal.cloudLoad();
+      if (c && c.stats && (c.stats.levelsWon || 0) > (S.stats.levelsWon || 0)) { S = deepFill(c, defaultSave()); save(true); }
+    } catch (e) {}
+    Portal.loadingStop();
+  });
+
+  document.getElementById('loading').remove();
+
+  // první spuštění → rovnou do bitvy (žádný úvod)
+  if (S.stats.levelsWon === 0 && S.unlocked === 1) {
+    UI.startBattle({ level: 1 });
+  } else {
+    UI.show('home');
+    UI.welcomeChain();
+  }
+  setInterval(() => { if (UI.screen === 'home' && document.getElementById('screen') && !document.getElementById('screen').classList.contains('hide')) UI.badges(); }, 5000);
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,625 @@
+/* ==========================================================================
+   BITVA – spojování vojáků, vlny démonů, hradba, schopnosti, boss
+   Logické rozlišení 1280×720 (na šířku).
+   ========================================================================== */
+'use strict';
+
+const Game = (() => {
+  const W = 1280, H = 720;
+  const COLS = 6, ROWS = 5, CELL = 82;
+  const BX = 28, BY = 150;                 // levý horní roh desky
+  const WALL_X = BX + COLS * CELL + 18;     // 538
+  const WALL_W = 52;
+  const FIELD_X = WALL_X + WALL_W;          // kde démoni útočí
+  const LANE_TOP = 168, LANE_BOT = 560;
+  const WAVES = 10;
+
+  let cv, cx, k = 1, dpr = 1;
+  let B = null;            // stav bitvy
+  let raf = 0, last = 0, running = false;
+  let drag = null;         // tažený voják
+  let shake = 0;
+
+  /* ---------- obtížnost ---------- */
+  /* Síla roste s úrovní u démonů i vojáků stejně (lvlScale); skutečnou obtížnost
+     určuje rel(L): uvnitř světa roste, každý svět přidá. Vylepšení a hrdinové
+     dávají hráči náskok. */
+  function lvlScale(L) { return Math.pow(1.12, L - 1); }
+  function rel(L) { return (L <= 3 ? [0.55, 0.7, 0.85][L - 1] : 1) * (1 + 0.05 * ((L - 1) % LEVELS_PER_WORLD) + 0.08 * Math.floor((L - 1) / LEVELS_PER_WORLD)); }
+  function lvlHp(L) { return 34 * lvlScale(L) * rel(L); }
+  function waveMul(w) { return Math.pow(1.29, w - 1); }
+  function endlessMul(w) { return Math.pow(1.2, w - 1); }
+
+  function wallMax() {
+    const base = 600 * (1 + 0.08 * upLv('wall'));
+    return Math.round(base * (1 + activeHeroBonus('wall') / 100));
+  }
+  function upgMul() { return (1 + Math.min(0.30, 0.02 * upLv('barracks'))) * (1 + activeHeroBonus('dmg') / 100); }
+  function dmgMul() { return lvlScale(B ? B.L : 1) * upgMul(); }
+  function rateMul() { return 1 + activeHeroBonus('rate') / 100; }
+  function goldMul() { return (1 + 0.05 * upLv('treasury')) * (1 + activeHeroBonus('gold') / 100); }
+  function slowMul() { return 1 - activeHeroBonus('slow') / 100; }
+  function cdMul() { return 1 - activeHeroBonus('ability') / 100; }
+  function critChance() { return activeHeroBonus('crit') / 100; }
+  function upChance() { return 0.02 * upLv('forge') + activeHeroBonus('spawn') / 100; }
+  function buyCost() { return Math.max(1, Math.round(10 * (3 + B.L * 0.35) / 3.35 * Math.pow(1.075, B.buys) * (1 - 0.02 * upLv('recruit')))); }
+
+  /* ---------- start bitvy ---------- */
+  function start(opts) {
+    // opts: {level} nebo {endless:true, tournament:bool}
+    const L = opts.endless ? Math.max(5, Math.min(S.unlocked, TOTAL_LEVELS)) : opts.level;
+    const world = opts.endless ? (opts.tournament ? 9 : Math.floor((L - 1) / LEVELS_PER_WORLD)) : Math.floor((L - 1) / LEVELS_PER_WORLD);
+    B = {
+      L, world, endless: !!opts.endless, tournament: !!opts.tournament,
+      board: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      demons: [], shots: [], fx: [], nums: [],
+      coins: Math.round(40 * (3 + L * 0.35) / 3.35), buys: 0,
+      wave: 0, waveT: 2.2, spawnQ: [], spawnT: 0, waveActive: false,
+      wall: 0, wallMaxV: 0, shield: 0, freeze: 0,
+      cds: ABILITIES.map(() => 0), uses: 0,
+      kills: 0, bosses: 0, merges: 0, revived: false,
+      speed: 1, paused: false, over: false, time: 0,
+      towerT: 0, maxTier: 0, earned: 0
+    };
+    B.wallMaxV = wallMax(); B.wall = B.wallMaxV;
+    // 2 startovní rolníci
+    place(0, 2, 1); place(0, 2, 2);
+    if (S.tutorial < 3) B.coins = 60;
+    UI.battleHud(B);
+    running = true; last = performance.now();
+    Portal.gameplayStart();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+
+  function place(tier, r, c) { B.board[r][c] = { tier, pop: 0.0001, cd: Math.random() * 0.5, bob: Math.random() * 6 }; }
+  function emptyCells() { const e = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!B.board[r][c]) e.push([r, c]); return e; }
+
+  function buy() {
+    if (!B || B.over) return;
+    const cost = buyCost();
+    const e = emptyCells();
+    if (!e.length) { UI.toast(L('Deska je plná – spoj vojáky!', 'Board is full – merge soldiers!')); Audio2.play('error'); return; }
+    if (B.coins < cost) { Audio2.play('error'); UI.flash('buy'); return; }
+    B.coins -= cost; B.buys++;
+    // nejdřív políčko nejblíž hradbě
+    e.sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0] - 2) - Math.abs(b[0] - 2)));
+    const [r, c] = e[0];
+    let tier = Math.random() < upChance() ? 1 : 0;
+    place(tier, r, c);
+    stat('buys', 1);
+    Audio2.play('buy'); Audio2.vib(8);
+    if (S.tutorial === 0 && countTier(0) >= 2) { S.tutorial = 1; save(); }
+    UI.battleHud(B);
+  }
+  function countTier(t) { let n = 0; for (const row of B.board) for (const s of row) if (s && s.tier === t) n++; return n; }
+
+  /* ---------- vlny ---------- */
+  function buildWave(w) {
+    const q = [];
+    const world = B.world;
+    const count = B.endless ? 8 + Math.floor(w * 1.6) : 7 + Math.floor(w * 1.5) + Math.floor(B.L / 12);
+    const pool = ['imp', 'imp', 'imp'];
+    if (B.L >= 2 || w >= 3) pool.push('runner');
+    if (B.L >= 3 || w >= 5) pool.push('brute');
+    if (B.L >= 6 || (B.endless && w > 4)) pool.push('flyer');
+    if (B.L >= 12 || (B.endless && w > 8)) pool.push('shaman');
+    if (B.L >= 18 || (B.endless && w > 10)) pool.push('shield');
+    for (let i = 0; i < count; i++) q.push({ type: pick(pool), delay: rnd(0.35, 0.95) * (i < 3 ? 1.4 : 1) });
+    const bossWave = B.endless ? w % 5 === 0 : w === WAVES;
+    if (bossWave) q.push({ type: 'boss', delay: 1.6 });
+    return q;
+  }
+  function startWave() {
+    B.wave++;
+    B.spawnQ = buildWave(B.wave);
+    B.spawnT = 0.5; B.waveActive = true;
+    Audio2.play('wave');
+    const boss = B.spawnQ.some(s => s.type === 'boss');
+    UI.banner(boss ? '☠️ ' + (B.endless ? L('BOSS', 'BOSS') : N(WORLDS[B.world].boss)) : L('Vlna ', 'Wave ') + B.wave + (B.endless ? '' : ' / ' + WAVES), boss);
+    UI.battleHud(B);
+  }
+  function spawnDemon(type) {
+    const d = DEMONS[type];
+    const base = (B.endless ? lvlHp(B.L) * endlessMul(B.wave) : lvlHp(B.L) * waveMul(B.wave));
+    const hp = base * d.hp * (d.boss ? (B.endless ? 1 : 1 + B.L * 0.004) : 1);
+    const tint = d.boss ? Art.shade(DEMONS.boss.col, B.world * 0.04) : null;
+    B.demons.push({
+      type, d, hp, max: hp, x: W + 40 + rnd(0, 40), y: rnd(LANE_TOP + 20, LANE_BOT - 10),
+      spd: d.spd * rnd(0.9, 1.1), atkT: 0, hit: 0, slow: 0, tint, wob: Math.random() * 6,
+      size: d.size * (d.boss ? 1.7 : 1.35), healT: 2
+    });
+    if (d.boss) { Audio2.play('boss'); shake = 10; }
+  }
+
+  /* ---------- smyčka ---------- */
+  function loop(t) {
+    raf = requestAnimationFrame(loop);
+    let dt = Math.min(0.05, (t - last) / 1000); last = t;
+    if (!running) return;
+    if (!B.paused && !B.over) {
+      dt *= B.speed;
+      update(dt);
+    }
+    draw(t / 1000);
+  }
+
+  function update(dt) {
+    B.time += dt;
+    // vlny
+    if (!B.waveActive) {
+      B.waveT -= dt;
+      if (B.waveT <= 0) startWave();
+    } else {
+      B.spawnT -= dt;
+      while (B.spawnQ.length && B.spawnT <= 0) { const s = B.spawnQ.shift(); spawnDemon(s.type); B.spawnT += s.delay; }
+      if (!B.spawnQ.length && !B.demons.length) {
+        B.waveActive = false;
+        if (!B.endless && B.wave >= WAVES) return victory();
+        B.waveT = 2.4;
+        B.coins += Math.round((6 + B.L) * (1 + B.wave * 0.12));
+        UI.battleHud(B);
+      }
+    }
+    // schopnosti – nabíjení
+    for (let i = 0; i < B.cds.length; i++) if (B.cds[i] > 0) B.cds[i] = Math.max(0, B.cds[i] - dt);
+    if (B.shield > 0) B.shield -= dt;
+    if (B.freeze > 0) B.freeze -= dt;
+
+    // vojáci střílí
+    const dmul = dmgMul(), rmul = rateMul(), crit = critChance();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = B.board[r][c]; if (!s) continue;
+      if (s.pop < 1) s.pop = Math.min(1, s.pop + dt * 5);
+      if (drag && drag.s === s) continue;
+      s.cd -= dt;
+      if (s.cd <= 0 && B.demons.length) {
+        const tg = target(); if (!tg) continue;
+        const T = TIERS[s.tier];
+        s.cd = 1 / (T.rate * rmul);
+        const isCrit = Math.random() < crit;
+        const p = cellPos(r, c);
+        B.shots.push({ x: p.x + 20, y: p.y - 22, tg, dmg: T.dmg * dmul * (isCrit ? 2.5 : 1), crit: isCrit, kind: T.proj, sp: 900, tier: s.tier });
+        s.kick = 0.12;
+        Audio2.play('shoot');
+      }
+      if (s.kick > 0) s.kick -= dt;
+    }
+    // věže na hradbě
+    const tw = upLv('tower');
+    if (tw > 0) {
+      B.towerT -= dt;
+      if (B.towerT <= 0 && B.demons.length) {
+        B.towerT = Math.max(0.35, 1.4 - tw * 0.03);
+        const dmg = lvlHp(B.L) * (B.endless ? endlessMul(B.wave) : waveMul(B.wave)) * (0.04 + tw * 0.008);
+        [LANE_TOP + 10, LANE_BOT - 40].forEach(ty => { const tg = target(); if (tg) B.shots.push({ x: WALL_X + 26, y: ty, tg, dmg, kind: 'bolt', sp: 1000, tier: 4 }); });
+      }
+    }
+    // střely
+    for (let i = B.shots.length - 1; i >= 0; i--) {
+      const s = B.shots[i];
+      if (!s.tg || s.tg.hp <= 0) { s.tg = target(); if (!s.tg) { B.shots.splice(i, 1); continue; } }
+      const dx = s.tg.x - s.x, dy = (s.tg.y - s.tg.size * 0.35) - s.y, dd = Math.hypot(dx, dy);
+      const mv = s.sp * dt;
+      if (dd <= mv + 8) { hitDemon(s.tg, s.dmg, s.crit, s.kind); B.shots.splice(i, 1); }
+      else { s.x += dx / dd * mv; s.y += dy / dd * mv; s.a = Math.atan2(dy, dx); }
+    }
+    // démoni
+    const sm = slowMul();
+    for (let i = B.demons.length - 1; i >= 0; i--) {
+      const m = B.demons[i];
+      if (m.hit > 0) m.hit -= dt;
+      m.wob += dt * 8;
+      if (m.d.heal) { m.healT -= dt; if (m.healT <= 0) { m.healT = 3; B.demons.forEach(o => { if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 140) { o.hp = Math.min(o.max, o.hp + o.max * 0.12); fx('heal', o.x, o.y - o.size * 0.5); } }); } }
+      if (B.freeze > 0) continue;
+      const stop = WALL_X + WALL_W + m.size * 0.35;
+      if (m.x > stop) { m.x -= m.spd * sm * dt; }
+      else {
+        m.atkT -= dt;
+        if (m.atkT <= 0) {
+          m.atkT = m.d.boss ? 1.4 : 1.0;
+          if (B.shield <= 0) {
+            const dmg = m.d.dmg * (1 + B.L * 0.035) * (B.endless ? 1 + B.wave * 0.05 : 1);
+            B.wall -= dmg; shake = Math.max(shake, m.d.boss ? 9 : 3);
+            Audio2.play('wall'); Audio2.vib(15);
+            fx('dust', WALL_X + WALL_W, m.y - 10);
+            if (B.wall <= 0) { B.wall = 0; return defeat(); }
+          } else fx('spark', WALL_X + WALL_W + 6, m.y - 20);
+          m.lunge = 0.15;
+        }
+      }
+      if (m.lunge > 0) m.lunge -= dt;
+    }
+    // efekty
+    for (let i = B.fx.length - 1; i >= 0; i--) { const f = B.fx[i]; f.t += dt; if (f.t >= f.life) B.fx.splice(i, 1); }
+    for (let i = B.nums.length - 1; i >= 0; i--) { const n = B.nums[i]; n.t += dt; n.y -= 40 * dt; if (n.t > 0.9) B.nums.splice(i, 1); }
+    if (shake > 0) shake = Math.max(0, shake - dt * 30);
+    UI.battleTick(B);
+  }
+
+  function target() {
+    let best = null, bx = 1e9;
+    for (const m of B.demons) if (m.hp > 0 && m.x < W + 10 && m.x < bx) { bx = m.x; best = m; }
+    return best;
+  }
+
+  function hitDemon(m, dmg, crit, kind) {
+    if (m.hp <= 0) return;
+    if (m.d.armor && kind !== 'holy' && kind !== 'fire' && kind !== 'orb') dmg *= (1 - m.d.armor * 0.5);
+    m.hp -= dmg; m.hit = 0.1;
+    if (S.settings.quality !== 'low') B.nums.push({ x: m.x + rnd(-10, 10), y: m.y - m.size * 0.9, v: dmg, crit, t: 0 });
+    if (kind === 'ice') m.slow = 1;
+    fx(kind === 'fire' || kind === 'dragon' ? 'burst' : 'hit', m.x - 6, m.y - m.size * 0.4, kind);
+    Audio2.play('hit');
+    if (m.hp <= 0) killDemon(m);
+  }
+  function killDemon(m) {
+    const i = B.demons.indexOf(m); if (i >= 0) B.demons.splice(i, 1);
+    const g = Math.max(1, Math.round((3 + B.L * 0.35) * m.d.gold * (1 + B.wave * 0.06) * goldMul()));
+    B.coins += g; B.kills++; B.earned += g;
+    if (m.d.boss) { B.bosses++; shake = 12; fx('boom', m.x, m.y - m.size * 0.4); Portal.happy(); }
+    fx('poof', m.x, m.y - m.size * 0.4, m.d.col);
+    fx('coin', m.x, m.y - m.size, g);
+    Audio2.play('die'); Audio2.play('coin');
+    UI.battleHud(B);
+  }
+
+  function fx(kind, x, y, extra) {
+    if (S.settings.quality === 'low' && (kind === 'hit' || kind === 'dust')) return;
+    const life = { hit: 0.25, burst: 0.4, poof: 0.5, coin: 0.8, dust: 0.4, spark: 0.3, boom: 0.8, merge: 0.6, heal: 0.6, rain: 1.0, fireball: 0.7, freeze: 0.8, shieldfx: 0.6 }[kind] || 0.5;
+    const parts = [];
+    const n = kind === 'merge' ? 18 : kind === 'boom' ? 26 : kind === 'poof' ? 10 : kind === 'rain' ? 0 : 6;
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(60, kind === 'boom' ? 380 : 220); parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: rnd(3, 7) }); }
+    B.fx.push({ kind, x, y, t: 0, life, parts, extra });
+  }
+
+  /* ---------- schopnosti ---------- */
+  function useAbility(i) {
+    if (!B || B.over || B.paused) return;
+    if (B.cds[i] > 0) { Audio2.play('error'); return; }
+    const ab = ABILITIES[i];
+    const base = lvlHp(B.L) * (B.endless ? endlessMul(B.wave) : waveMul(Math.max(1, B.wave)));
+    if (ab.id === 'rain') {
+      B.demons.slice().forEach(m => hitDemon(m, base * 0.9 * upgMul(), false, 'arrow'));
+      fx('rain', 900, 300); Audio2.play('rain');
+    } else if (ab.id === 'fire') {
+      let best = null, bn = -1;
+      B.demons.forEach(m => { const n = B.demons.filter(o => Math.hypot(o.x - m.x, o.y - m.y) < 150).length; if (n > bn) { bn = n; best = m; } });
+      const cx0 = best ? best.x : 820, cy0 = best ? best.y : 360;
+      B.demons.slice().forEach(m => { if (Math.hypot(m.x - cx0, m.y - cy0) < 160) hitDemon(m, base * 3 * upgMul(), false, 'fire'); });
+      fx('fireball', cx0, cy0 - 20); fx('boom', cx0, cy0 - 20); shake = 10; Audio2.play('fire');
+    } else if (ab.id === 'freeze') {
+      B.freeze = 4.5; fx('freeze', 900, 360); Audio2.play('freeze');
+    } else if (ab.id === 'shield') {
+      B.shield = 6; fx('shieldfx', WALL_X + 26, 360); Audio2.play('shield');
+    }
+    B.cds[i] = ab.cd * cdMul();
+    B.uses++; stat('abilities', 1);
+    Audio2.vib(20);
+    UI.battleHud(B);
+  }
+
+  /* ---------- spojování (tažení) ---------- */
+  function cellPos(r, c) { return { x: BX + c * CELL + CELL / 2, y: BY + r * CELL + CELL / 2 + 10 }; }
+  function cellAt(x, y) {
+    const c = Math.floor((x - BX) / CELL), r = Math.floor((y - BY) / CELL);
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+    return [r, c];
+  }
+  function toLogical(e) {
+    const rect = cv.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+  }
+  function onDown(e) {
+    if (!B || B.over || B.paused) return;
+    Audio2.unlock();
+    const p = toLogical(e); const cell = cellAt(p.x, p.y);
+    if (!cell) return;
+    const s = B.board[cell[0]][cell[1]]; if (!s) return;
+    drag = { s, from: cell, x: p.x, y: p.y };
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  }
+  function onMove(e) { if (!drag) return; const p = toLogical(e); drag.x = p.x; drag.y = p.y; }
+  function onUp(e) {
+    if (!drag) return;
+    const p = toLogical(e); const cell = cellAt(p.x, p.y);
+    const [fr, fc] = drag.from; const s = drag.s;
+    drag = null;
+    if (!cell || (cell[0] === fr && cell[1] === fc)) return;
+    const [r, c] = cell; const o = B.board[r][c];
+    if (o && o.tier === s.tier && s.tier < TIERS.length - 1) {
+      // spojení
+      B.board[fr][fc] = null;
+      o.tier++; o.pop = 0.3; o.cd = 0.2;
+      B.merges++; stat('merges', 1);
+      if (o.tier + 1 > B.maxTier) B.maxTier = o.tier + 1;
+      stat('maxTier', o.tier + 1, true);
+      const pp = cellPos(r, c); fx('merge', pp.x, pp.y - 20);
+      Audio2.play('merge', o.tier); Audio2.vib(18);
+      if (S.tutorial === 1) { S.tutorial = 2; save(); }
+      if (o.tier >= 5 && o.tier + 1 > (B._shown || 0)) { B._shown = o.tier + 1; UI.toast('⚔️ ' + N(TIERS[o.tier]) + '!'); }
+    } else {
+      // přesun / prohození
+      B.board[r][c] = s; B.board[fr][fc] = o || null;
+      if (o && o.tier === s.tier) Audio2.play('error');
+    }
+    UI.battleHud(B);
+  }
+
+  /* ---------- konec bitvy ---------- */
+  function victory() {
+    B.over = true; running = true;
+    Portal.gameplayStop(); Audio2.play('win'); Portal.happy();
+    const pct = B.wall / B.wallMaxV;
+    const stars = pct >= 0.8 ? 3 : pct >= 0.45 ? 2 : 1;
+    const L0 = B.L;
+    const prev = S.stars[L0] || 0;
+    if (stars > prev) { S.stars[L0] = stars; stat('stars', stars - prev); }
+    const first = L0 >= S.unlocked;
+    if (first && S.unlocked < TOTAL_LEVELS) S.unlocked = L0 + 1;
+    stat('levelsWon', 1);
+    stat('kills', B.kills); stat('bosses', B.bosses);
+    const gold = Math.round((80 + L0 * 30) * (first ? 1.5 : 1) * (0.6 + stars * 0.2) * goldMul());
+    const gems = first ? 5 + Math.floor(L0 / 5) + (L0 % 10 === 0 ? 25 : 0) : (stars === 3 ? 2 : 0);
+    const bp = 220 + stars * 60;
+    const chest = L0 % 10 === 0 && first ? 'gold' : first && L0 % 5 === 0 ? 'silver' : Math.random() < 0.18 ? 'wood' : null;
+    save(true);
+    UI.result({ win: true, stars, gold, gems, bp, chest, level: L0, first, kills: B.kills });
+  }
+  function defeat() {
+    B.over = true;
+    Portal.gameplayStop();
+    Audio2.play('lose');
+    stat('kills', B.kills); stat('bosses', B.bosses);
+    if (B.endless) {
+      const wave = B.wave;
+      const best = Math.max(S.endlessBest, wave);
+      S.endlessBest = best; stat('bestEndless', wave, true); stat('endless', wave, true);
+      if (B.tournament) { if (S.tour.week !== weekNum()) { S.tour.week = weekNum(); S.tour.best = 0; S.tour.claimed = []; } S.tour.best = Math.max(S.tour.best, wave); }
+      const gold = Math.round((40 + wave * 45) * goldMul());
+      const gems = Math.floor(wave / 5) * 3;
+      save(true);
+      UI.result({ win: false, endless: true, tournament: B.tournament, wave, gold, gems, bp: 60 + wave * 12, kills: B.kills, canRevive: !B.revived });
+      return;
+    }
+    const gold = Math.round((20 + B.L * 8 + B.wave * 6) * goldMul());
+    save(true);
+    UI.result({ win: false, gold, gems: 0, bp: 40 + B.wave * 10, level: B.L, wave: B.wave, kills: B.kills, canRevive: !B.revived });
+  }
+  function revive() {
+    B.revived = true; B.over = false;
+    B.wall = Math.round(B.wallMaxV * 0.6);
+    B.demons.forEach(m => { if (m.x < WALL_X + 200) m.x += 380; });
+    B.shield = 3; B.freeze = 2;
+    Portal.gameplayStart();
+    UI.battleHud(B);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); B = null; drag = null; Portal.gameplayStop(); }
+  function pause(on) { if (!B) return; B.paused = on; if (on) Portal.gameplayStop(); else { Portal.gameplayStart(); last = performance.now(); } }
+  function setSpeed(s) { if (B) B.speed = s; }
+
+  /* ---------- kreslení ---------- */
+  function draw(t) {
+    if (!B) return;
+    cx.save();
+    cx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+    if (shake > 0) cx.translate(rnd(-shake, shake), rnd(-shake, shake) * 0.6);
+    cx.drawImage(Art.background(B.world, W, H), 0, 0);
+
+    // deska
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const x = BX + c * CELL, y = BY + r * CELL;
+      Art.rr(cx, x + 4, y + 4, CELL - 8, CELL - 8, 14);
+      cx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.1)'; cx.fill();
+      cx.lineWidth = 2; cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.stroke();
+    }
+    // zvýraznění možného spojení
+    if (drag) {
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const o = B.board[r][c];
+        if (o && o !== drag.s && o.tier === drag.s.tier) {
+          const x = BX + c * CELL, y = BY + r * CELL;
+          Art.rr(cx, x + 3, y + 3, CELL - 6, CELL - 6, 14);
+          cx.lineWidth = 4; cx.strokeStyle = 'rgba(120,255,160,' + (0.55 + Math.sin(t * 10) * 0.35) + ')'; cx.stroke();
+        }
+      }
+    }
+    // vojáci
+    const eq = tier => (S.skins[tier] && S.skins[tier].eq) || 'classic';
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = B.board[r][c]; if (!s || (drag && drag.s === s)) continue;
+      drawSoldier(s, cellPos(r, c), t, eq(s.tier));
+    }
+    // hradba
+    const wh = LANE_BOT - LANE_TOP + 110;
+    cx.drawImage(Art.wall(S.walls.eq, WALL_W, wh), WALL_X, LANE_TOP - 60);
+    // cimbuří
+    for (let i = 0; i < 8; i++) { cx.fillStyle = Art.shade((WALL_SKINS.find(s => s.id === S.walls.eq) || WALL_SKINS[0]).a, -0.1); cx.fillRect(WALL_X - 4 + (i % 2) * 30, LANE_TOP - 74 + Math.floor(i / 2) * 0, 26, 18); }
+    // věže
+    if (upLv('tower') > 0) [LANE_TOP - 20, LANE_BOT - 40].forEach(ty => { Art.rr(cx, WALL_X - 6, ty - 26, WALL_W + 12, 40, 6); cx.fillStyle = '#6b5a4a'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1b1420'; cx.stroke(); cx.fillStyle = '#c23a3a'; cx.beginPath(); cx.moveTo(WALL_X - 8, ty - 26); cx.lineTo(WALL_X + WALL_W / 2, ty - 52); cx.lineTo(WALL_X + WALL_W + 8, ty - 26); cx.closePath(); cx.fill(); cx.stroke(); });
+    // hrdina na hradbě
+    const hero = HEROES.find(h => h.id === S.hero);
+    if (hero) {
+      cx.save(); cx.translate(WALL_X + WALL_W / 2, LANE_TOP + (LANE_BOT - LANE_TOP) / 2 - 30 + Math.sin(t * 2) * 2);
+      Art.ell(cx, 0, 0, 26, 26); cx.fillStyle = hero.col; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.stroke();
+      cx.font = '28px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(hero.icon, 0, 2);
+      cx.restore();
+    }
+    // štít
+    if (B.shield > 0) {
+      cx.save(); cx.globalAlpha = 0.35 + Math.sin(t * 8) * 0.1;
+      cx.fillStyle = '#7fd0ff'; Art.ell(cx, WALL_X + WALL_W, 360, 70, 260); cx.fill();
+      cx.globalAlpha = 0.8; cx.lineWidth = 4; cx.strokeStyle = '#d6f3ff'; cx.stroke(); cx.restore();
+    }
+    // démoni (seřazení podle y)
+    B.demons.sort((a, b) => a.y - b.y);
+    for (const m of B.demons) drawDemon(m, t);
+    // střely
+    for (const s of B.shots) drawShot(s);
+    // efekty
+    for (const f of B.fx) drawFx(f);
+    // čísla poškození
+    cx.textAlign = 'center'; cx.lineJoin = 'round';
+    for (const n of B.nums) {
+      cx.globalAlpha = 1 - n.t / 0.9;
+      cx.font = (n.crit ? '900 26px ' : '800 18px ') + 'Lilita One, system-ui, sans-serif';
+      cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.strokeText(fmt(n.v), n.x, n.y);
+      cx.fillStyle = n.crit ? '#ffd23f' : '#ffffff'; cx.fillText(fmt(n.v), n.x, n.y);
+    }
+    cx.globalAlpha = 1;
+    // mráz přes obrazovku
+    if (B.freeze > 0) { cx.fillStyle = 'rgba(160,220,255,' + Math.min(0.22, B.freeze * 0.08) + ')'; cx.fillRect(FIELD_X, 0, W - FIELD_X, H); }
+    // tažený voják
+    if (drag) drawSoldier(drag.s, { x: drag.x, y: drag.y + 20 }, t, eq(drag.s.tier), 1.15);
+    // tutoriál – ukazovací ruka
+    if (S.tutorial === 1 && !drag && !B.paused) tutorialHand(t);
+    cx.restore();
+  }
+
+  function drawSoldier(s, p, t, set, scale = 1) {
+    const sz = 92;
+    const sp = Art.soldier(s.tier, set, sz * 2);
+    const pop = s.pop < 1 ? 0.6 + 0.4 * easeBack(s.pop) : 1;
+    const bob = Math.sin(t * 3 + s.bob) * 1.5;
+    const kick = s.kick > 0 ? -4 : 0;
+    // podstavec podle úrovně
+    cx.save();
+    cx.translate(p.x, p.y);
+    cx.fillStyle = Art.TIER_BASE[s.tier]; cx.globalAlpha = 0.85;
+    Art.ell(cx, 0, 26, 30 * scale, 9 * scale); cx.fill(); cx.globalAlpha = 1;
+    cx.scale(pop * scale, pop * scale);
+    cx.drawImage(sp, -sz / 2 + kick, -sz / 2 - 14 + bob, sz, sz);
+    // odznak úrovně
+    cx.restore();
+    cx.save(); cx.translate(p.x - 28 * scale, p.y - 36 * scale);
+    Art.ell(cx, 0, 0, 13, 13); cx.fillStyle = Art.TIER_BASE[s.tier]; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#1b1420'; cx.stroke();
+    cx.font = '900 15px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
+    cx.fillText(String(s.tier + 1), 0, 1);
+    cx.restore();
+  }
+  function easeBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function drawDemon(m, t) {
+    const size = m.size * 2.1;
+    const img = Art.demon(m.type, m.tint, 200);
+    cx.save();
+    cx.translate(m.x + (m.lunge > 0 ? -8 : 0), m.y + (m.d.fly ? Math.sin(m.wob) * 6 - 20 : Math.abs(Math.sin(m.wob)) * -3));
+    if (B.freeze > 0) cx.filter = 'hue-rotate(180deg) saturate(0.6) brightness(1.2)';
+    cx.drawImage(img, -size / 2, -size * 0.92, size, size);
+    if (m.hit > 0) { cx.globalAlpha = 0.5; cx.globalCompositeOperation = 'lighter'; cx.drawImage(img, -size / 2, -size * 0.92, size, size); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
+    cx.filter = 'none';
+    // životy
+    const bw = Math.max(36, m.size * 1.3), pr = Math.max(0, m.hp / m.max);
+    if (pr < 1 || m.d.boss) {
+      Art.rr(cx, -bw / 2, -size * 0.98, bw, 8, 4); cx.fillStyle = 'rgba(27,20,32,.8)'; cx.fill();
+      Art.rr(cx, -bw / 2 + 1.5, -size * 0.98 + 1.5, (bw - 3) * pr, 5, 3); cx.fillStyle = m.d.boss ? '#ff3d6e' : '#ff5a3d'; cx.fill();
+    }
+    cx.restore();
+  }
+
+  const PROJ_COL = { stone: '#9a8f80', spear: '#e6ebf2', arrow: '#f1e3c8', slash: '#ffffff', bolt: '#c9d1dc', holy: '#fff6c8', orb: '#7fe0ff', ice: '#b6ecff', fire: '#ff8a1f', bolt2: '#8fc8ff', dragon: '#ff3d1f' };
+  function drawShot(s) {
+    cx.save(); cx.translate(s.x, s.y); cx.rotate(s.a || 0);
+    const col = PROJ_COL[s.kind] || '#fff';
+    if (s.kind === 'arrow' || s.kind === 'spear' || s.kind === 'bolt') {
+      cx.strokeStyle = '#1b1420'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(-16, 0); cx.lineTo(8, 0); cx.stroke();
+      cx.strokeStyle = col; cx.lineWidth = 2.5; cx.stroke();
+      cx.fillStyle = col; cx.beginPath(); cx.moveTo(12, 0); cx.lineTo(4, -4); cx.lineTo(4, 4); cx.closePath(); cx.fill();
+    } else if (s.kind === 'slash') {
+      cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(0, 0, 12, -1.2, 1.2); cx.stroke();
+    } else {
+      const r = s.kind === 'dragon' || s.kind === 'fire' ? 10 : s.kind === 'stone' ? 5 : 8;
+      if (S.settings.quality === 'high') { cx.globalAlpha = 0.35; cx.fillStyle = col; Art.ell(cx, -6, 0, r * 2, r * 1.3); cx.fill(); cx.globalAlpha = 1; }
+      cx.fillStyle = col; Art.ell(cx, 0, 0, r, r); cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#1b1420'; cx.stroke();
+    }
+    cx.restore();
+  }
+
+  function drawFx(f) {
+    const p = f.t / f.life;
+    cx.save();
+    switch (f.kind) {
+      case 'merge': {
+        const cols = (MERGE_FX.find(m => m.id === S.fx.eq) || MERGE_FX[0]).c;
+        cx.globalAlpha = 1 - p;
+        cx.strokeStyle = cols[0]; cx.lineWidth = 6 * (1 - p); Art.ell(cx, f.x, f.y, 20 + p * 60, 20 + p * 60); cx.stroke();
+        f.parts.forEach((q, i) => { cx.fillStyle = cols[i % 2]; Art.ell(cx, f.x + q.vx * p * 0.5, f.y + q.vy * p * 0.5 + p * p * 60, q.r * (1 - p), q.r * (1 - p)); cx.fill(); });
+        break; }
+      case 'poof': case 'boom': case 'burst':
+        cx.globalAlpha = 1 - p;
+        f.parts.forEach((q, i) => { cx.fillStyle = f.kind === 'boom' ? (i % 2 ? '#ffb02e' : '#ff5a1f') : f.kind === 'burst' ? '#ff9a3a' : (i % 2 ? '#3a2a33' : (f.extra || '#e0443a')); Art.ell(cx, f.x + q.vx * p * 0.4, f.y + q.vy * p * 0.4, q.r * (1.4 - p), q.r * (1.4 - p)); cx.fill(); });
+        if (f.kind === 'boom') { cx.fillStyle = 'rgba(255,220,120,' + (0.6 * (1 - p)) + ')'; Art.ell(cx, f.x, f.y, 40 + p * 120, 40 + p * 120); cx.fill(); }
+        break;
+      case 'hit':
+        cx.globalAlpha = 1 - p; cx.strokeStyle = '#fff'; cx.lineWidth = 3;
+        for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cx.beginPath(); cx.moveTo(f.x + Math.cos(a) * 6, f.y + Math.sin(a) * 6); cx.lineTo(f.x + Math.cos(a) * (10 + p * 14), f.y + Math.sin(a) * (10 + p * 14)); cx.stroke(); }
+        break;
+      case 'coin':
+        cx.globalAlpha = 1 - p; cx.font = '800 18px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center';
+        cx.lineWidth = 4; cx.strokeStyle = '#1b1420'; cx.strokeText('+' + f.extra, f.x, f.y - p * 40); cx.fillStyle = '#ffe066'; cx.fillText('+' + f.extra, f.x, f.y - p * 40);
+        break;
+      case 'dust': case 'spark':
+        cx.globalAlpha = 1 - p; f.parts.forEach(q => { cx.fillStyle = f.kind === 'spark' ? '#d6f3ff' : '#c9b89a'; Art.ell(cx, f.x + q.vx * p * 0.3, f.y + q.vy * p * 0.3, q.r, q.r); cx.fill(); });
+        break;
+      case 'heal':
+        cx.globalAlpha = 1 - p; cx.fillStyle = '#7dffb0'; cx.font = '900 22px system-ui'; cx.textAlign = 'center'; cx.fillText('+', f.x, f.y - p * 30);
+        break;
+      case 'rain':
+        cx.globalAlpha = 1 - p * 0.6; cx.strokeStyle = '#f1e3c8'; cx.lineWidth = 3;
+        for (let i = 0; i < 60; i++) { const ax = FIELD_X + ((i * 97) % (W - FIELD_X)), ay = ((i * 53 + p * 1400) % 720); cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(ax + 10, ay + 26); cx.stroke(); }
+        break;
+      case 'fireball':
+        cx.globalAlpha = 1 - p; const g = cx.createRadialGradient(f.x, f.y, 4, f.x, f.y, 160);
+        g.addColorStop(0, '#fff3b0'); g.addColorStop(0.4, '#ff8a1f'); g.addColorStop(1, 'rgba(255,60,20,0)');
+        cx.fillStyle = g; Art.ell(cx, f.x, f.y, 160 * (0.5 + p), 160 * (0.5 + p)); cx.fill();
+        break;
+      case 'freeze':
+        cx.globalAlpha = (1 - p) * 0.7; cx.fillStyle = '#d6f3ff'; cx.fillRect(FIELD_X, 0, W - FIELD_X, H);
+        break;
+      case 'shieldfx':
+        cx.globalAlpha = 1 - p; cx.strokeStyle = '#d6f3ff'; cx.lineWidth = 8; Art.ell(cx, f.x, f.y, 60 + p * 120, 200 + p * 120); cx.stroke();
+        break;
+    }
+    cx.restore();
+  }
+
+  function tutorialHand(t) {
+    // najdi dva stejné vojáky
+    let a = null, b = null;
+    outer: for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = B.board[r][c]; if (!s) continue;
+      for (let r2 = 0; r2 < ROWS; r2++) for (let c2 = 0; c2 < COLS; c2++) {
+        if (r2 === r && c2 === c) continue;
+        const o = B.board[r2][c2]; if (o && o.tier === s.tier) { a = cellPos(r, c); b = cellPos(r2, c2); break outer; }
+      }
+    }
+    if (!a) return;
+    const p = (t % 1.6) / 1.2, q = Math.min(1, p);
+    const x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
+    cx.save(); cx.globalAlpha = p > 1 ? 1 - (p - 1) * 2.5 : 1;
+    cx.font = '54px serif'; cx.fillText('👆', x - 4, y + 34);
+    cx.restore();
+  }
+
+  /* ---------- velikost ---------- */
+  function resize() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    k = Math.min(vw / W, vh / H);
+    dpr = Math.min(window.devicePixelRatio || 1, S && S.settings.quality === 'low' ? 1 : 2);
+    cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
+    cv.width = Math.round(W * k * dpr); cv.height = Math.round(H * k * dpr);
+    const ui = document.getElementById('ui');
+    ui.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  }
+
+  function init() {
+    cv = document.getElementById('cv'); cx = cv.getContext('2d');
+    cv.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('resize', resize);
+    resize();
+  }
+
+  return { init, start, stop, buy, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
+})();
