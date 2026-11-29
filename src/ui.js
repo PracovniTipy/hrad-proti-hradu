@@ -113,7 +113,7 @@ const UI = (() => {
         <div class="side right">
           ${sideBtn('pass', '🎖️', L('Pass', 'Pass'))}
           ${sideBtn('tour', '🏅', L('Turnaj', 'Tournament'))}
-          ${sideBtn('lb', '📊', L('Žebříček', 'Ranks'))}
+          ${sideBtn('lb', '📊', L('Rekordy', 'Records'))}
           ${!S.starter ? `<button class="sbtn hot" data-go="starter"><i>🎁</i><span>${L('Start balíček', 'Starter')}</span></button>` : sideBtn('shop', '💎', L('Obchod', 'Shop'))}
         </div>
       </div>` + nav('home');
@@ -310,12 +310,20 @@ const UI = (() => {
         ${act ? `<button class="btn big ok" data-act="tourPlay">⚔️ ${L('Hrát turnaj', 'Play tournament')} <small>⏳ ${hm(Tour.endsIn())}</small></button>` : `<p class="note">🔒 ${L('Turnaj běží každou sobotu a neděli.', 'The tournament runs every Saturday and Sunday.')}</p>`}`;
     },
     lb() {
-      const wk = tabState.lb === 'week';
-      const list = wk ? Board.weekly() : Board.allTime();
-      return `<h2>📊 ${L('Žebříček', 'Leaderboard')}</h2>
-        <div class="tabs"><button class="${wk ? 'on' : ''}" data-act="lbTab" data-arg="week">${L('Týden (turnaj)', 'Weekly (tournament)')}</button><button class="${!wk ? 'on' : ''}" data-act="lbTab" data-arg="all">${L('Celkově (nekonečný)', 'All-time (endless)')}</button></div>
-        <ol class="lbl">${list.map((p, i) => `<li class="${p.me ? 'me' : ''}"><b>${i + 1}</b><span>${p.me ? AVATARS[S.avatar] : '🤖'} ${esc(p.name)}</span><em>${p.score} ${L('vln', 'waves')}</em></li>`).join('')}</ol>
-        <p class="note">🤖 = ${L('soupeř řízený počítačem', 'computer rival')}</p>`;
+      Tour.ensure();
+      const rows = [
+        ['♾️', L('Nejlepší vlna – Nekonečný režim', 'Best wave – Endless'), S.endlessBest],
+        ['🏅', L('Nejlepší vlna – turnaj tento týden', 'Best wave – tournament this week'), S.tour.best],
+        ['🏁', L('Vyhrané úrovně', 'Levels won'), S.stats.levelsWon],
+        ['⭐', L('Hvězdy', 'Stars'), S.stats.stars],
+        ['⚔️', L('Poražení démoni', 'Demons defeated'), S.stats.kills],
+        ['☠️', L('Poražení bossové', 'Bosses defeated'), S.stats.bosses],
+        ['🔗', L('Spojení', 'Merges'), S.stats.merges],
+        ['🎖️', L('Nejvyšší voják', 'Highest soldier'), L('úroveň ', 'tier ') + S.stats.maxTier]
+      ];
+      return `<h2>📊 ${L('Tvoje rekordy', 'Your records')}</h2>
+        <ol class="lbl recs">${rows.map(([i, n, v]) => `<li><b>${i}</b><span>${n}</span><em>${typeof v === 'number' ? fmt(v) : v}</em></li>`).join('')}</ol>
+        <p class="note">${L('Překonej svůj rekord v Nekonečném režimu a o víkendu v turnaji!', 'Beat your Endless record and the weekend tournament!')}</p>`;
     },
     settings() {
       const t = (k, n) => `<label class="tog"><span>${n}</span><input type="checkbox" ${S.settings[k] ? 'checked' : ''} data-set="${k}"><i></i></label>`;
@@ -323,7 +331,8 @@ const UI = (() => {
         ${t('music', '🎵 ' + L('Hudba', 'Music'))}${t('sfx', '🔊 ' + L('Zvuky', 'Sound effects'))}${t('vib', '📳 ' + L('Vibrace', 'Vibration'))}
         <div class="seg"><span>🖥️ ${L('Grafika', 'Graphics')}</span>${['low', 'medium', 'high'].map(q => `<button class="${S.settings.quality === q ? 'on' : ''}" data-act="quality" data-arg="${q}">${{ low: L('Nízká', 'Low'), medium: L('Střední', 'Medium'), high: L('Vysoká', 'High') }[q]}</button>`).join('')}</div>
         <div class="seg"><span>🌐 ${L('Jazyk', 'Language')}</span><button class="${lang() === 'en' ? 'on' : ''}" data-act="lang" data-arg="en">English</button><button class="${lang() === 'cs' ? 'on' : ''}" data-act="lang" data-arg="cs">Čeština</button></div>
-        <p class="note">Castle Merge: Demon Siege · BrosWars Studio · v1.0</p>`;
+        <p class="note">Castle Merge: Demon Siege · BrosWars Studio · v1.0</p>
+        <p class="note" style="font-size:12px">${L('Zvuky', 'Sounds')}: 0 A.D. – Wildfire Games (CC BY-SA 3.0) · ${L('Hudba', 'Music')}: „Battle“ – Wolfgang_ (CC0)</p>`;
     },
     profile() {
       return `<h2>👤 ${L('Profil', 'Profile')}</h2>
@@ -510,6 +519,7 @@ const UI = (() => {
     $('#bpause').onclick = () => pauseMenu();
     $('#bspeed').onclick = () => { const sp = Game.B.speed === 1 ? 2 : Game.B.speed === 2 ? 3 : 1; S.speed = sp; save(); Game.setSpeed(sp); $('#bspeed').textContent = '▶ ×' + sp; };
     b.querySelectorAll('[data-ab]').forEach(x => x.onclick = () => Game.useAbility(+x.dataset.ab));
+    hudCache = {};
     Game.start(opts);
   }
   let hudCache = {};
@@ -637,5 +647,6 @@ const UI = (() => {
     next();
   }
 
-  return { show, hud, badges, toast, rewards, chestOpen, openModal, closeModal, startBattle, battleHud, battleTick, banner, flash, result, fakeAd, welcomeChain, get screen() { return screen; } };
+  function coinBump() { const e = document.querySelector('.coins'); if (!e) return; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
+  return { coinBump, show, hud, badges, toast, rewards, chestOpen, openModal, closeModal, startBattle, battleHud, battleTick, banner, flash, result, fakeAd, welcomeChain, get screen() { return screen; } };
 })();

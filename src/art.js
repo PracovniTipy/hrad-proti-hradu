@@ -140,7 +140,15 @@ const Art = (() => {
     }
     // hrudní pancíř nebo kabátec
     path(x, 'c.moveTo(30,46);c.quadraticCurveTo(48,36,66,46);c.quadraticCurveTo(68,56,64,62);c.quadraticCurveTo(48,66,32,62);c.quadraticCurveTo(28,56,30,46);c.closePath();');
-    if (t === 0) fillOut(x, cloth(x, 30, 40, 66, 64, shade(P.cloth, 0.25)));
+    if (t === 0 && !P.ranged) {
+      const jacket = mix(P.cloth, '#8a5a32', 0.75);
+      fillOut(x, cloth(x, 30, 40, 66, 64, jacket));
+      x.strokeStyle = rgba(shade(jacket, -0.5), 0.6); x.lineWidth = 1.3; x.beginPath(); x.moveTo(48, 44); x.lineTo(48, 62); x.stroke();
+      // šátek
+      path(x, 'c.moveTo(38,42);c.quadraticCurveTo(48,48,58,42);c.lineTo(56,47);c.quadraticCurveTo(48,52,40,47);c.closePath();'); fillOut(x, lin(x, 38, 42, 58, 50, [[0, '#ff5a4a'], [1, '#b3202a']]), 1.8);
+      path(x, 'c.moveTo(42,46);c.lineTo(36,56);c.lineTo(42,54);c.closePath();'); fillOut(x, '#c62f3a', 1.6);
+    }
+    else if (t === 0) fillOut(x, cloth(x, 30, 40, 66, 64, shade(P.cloth, 0.25)));
     else if (P.ranged && t < 3) fillOut(x, lin(x, 30, 40, 66, 64, [[0, '#a8743f'], [1, '#5e3a1a']]));
     else {
       fillOut(x, metal(x, 30, 38, 66, 64, P.armor));
@@ -203,7 +211,13 @@ const Art = (() => {
     const A = P.armor, tr = P.trim;
     const M = (x0, y0, x1, y1) => metal(x, x0, y0, x1, y1, A);
     switch (t) {
-      case 0: // slaměný klobouk + vlasy
+      case 0: if (!P.ranged) { // kotlíková přilba rolníka
+        path(x, 'c.moveTo(33,26);c.quadraticCurveTo(34,11,48,11);c.quadraticCurveTo(62,11,63,26);c.closePath();'); fillOut(x, M(33, 11, 63, 26), 2.6);
+        ell(x, 48, 25.5, 21, 4.2); fillOut(x, M(27, 22, 69, 30), 2.4);
+        shine(x, 41, 16, 5, 2.4, -0.5, 0.65);
+        break;
+      }
+      // slaměný klobouk + vlasy (lovec)
         path(x, 'c.moveTo(33,26);c.quadraticCurveTo(36,14,48,14);c.quadraticCurveTo(60,14,63,26);c.quadraticCurveTo(48,20,33,26);c.closePath();'); fillOut(x, '#6b3f1f', 2);
         ell(x, 48, 21, 23, 5.5); fillOut(x, lin(x, 25, 18, 71, 26, [[0, '#f4d98a'], [1, '#c89a3e']]), 2.4);
         path(x, 'c.moveTo(37,20);c.quadraticCurveTo(48,2,59,20);c.closePath();'); fillOut(x, lin(x, 37, 6, 59, 20, [[0, '#f8e0a0'], [1, '#c89a3e']]), 2.4);
@@ -326,12 +340,12 @@ const Art = (() => {
     x.save();
     const blade = w === 9 ? '#ffb23a' : w === 11 ? '#ff6a3d' : '#e9eef5';
     switch (w) {
-      case 0: // kyj
-        x.translate(26, 50); x.rotate(-0.6);
-        path(x, 'c.moveTo(-3,0);c.lineTo(-4,-30);c.quadraticCurveTo(0,-40,5,-30);c.lineTo(3,0);c.closePath();');
-        fillOut(x, lin(x, -4, -40, 4, 0, [[0, '#a87444'], [1, '#5e3a1a']]), 2.2);
-        x.fillStyle = '#c9c9c9'; [[-2, -30], [3, -26], [0, -20]].forEach(([a, b]) => { poly(x, [[a, b], [a + 4, b - 2], [a + 1, b + 3]]); x.fill(); });
-        x.restore(); fist(25, 51); return;
+      case 0: // vidle
+        x.translate(26, 82); x.rotate(-0.2);
+        rr(x, -2, -60, 4.4, 64, 2); fillOut(x, lin(x, -2, 0, 3, 0, [[0, '#a87444'], [1, '#5e3a1a']]), 2);
+        rr(x, -9, -64, 18, 4, 1.5); fillOut(x, metal(x, -9, -64, 9, -60, '#9aa0ac'), 1.6);
+        [-8, 0, 8].forEach(px => { path(x, `c.moveTo(${px - 1.6},-63);c.lineTo(${px - 1.2},-77);c.lineTo(${px},-81);c.lineTo(${px + 1.2},-77);c.lineTo(${px + 1.6},-63);c.closePath();`); fillOut(x, metal(x, px - 2, -81, px + 2, -63, '#b8bec8'), 1.4); });
+        x.restore(); fist(26, 52); fist(31, 38); return;
       case 1: // kopí
         x.translate(28, 66); x.rotate(-0.25);
         rr(x, -2, -64, 4.4, 70, 2); fillOut(x, lin(x, -2, 0, 3, 0, [[0, '#a87444'], [1, '#5e3a1a']]), 2);

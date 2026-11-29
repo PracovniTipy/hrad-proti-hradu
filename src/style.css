@@ -445,3 +445,6 @@ small{font-family:system-ui,sans-serif;font-weight:700}
 .card.skin.lock::before{content:"🔒";position:absolute;top:6px;right:8px;font-size:18px}
 .card.shopc{width:220px;min-height:330px}
 .shoprow{margin-top:40px}
+
+.coins.bump{animation:cbump .18s}
+@keyframes cbump{50%{transform:scale(1.12)}}

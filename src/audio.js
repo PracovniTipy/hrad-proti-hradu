@@ -19,12 +19,37 @@ const Audio2 = (() => {
       return true;
     } catch (e) { return false; }
   }
-  function unlock() { if (!ensure()) return; if (ctx.state === 'suspended') ctx.resume(); applySettings(); }
+  /* skutečné zvuky (0 A.D., CC BY-SA 3.0) a hudba (CC0) – načtou se po prvním dotyku */
+  const SAMPLES = {
+    clash: ['clash_0', 'clash_1', 'clash_2', 'clash_3', 'clash_5', 'clash_7'],
+    arrow: ['arrowhit_0', 'arrowhit_1', 'arrowhit_2', 'arrowhit_3'],
+    bow: ['bow_0', 'bow_1', 'bow_2'],
+    flesh: ['flesh_0', 'flesh_1', 'flesh_2', 'flesh_3'],
+    death: ['death_0', 'death_1', 'death_2', 'death_4', 'death_6'],
+    siege: ['siegehit_0', 'siegehit_1'],
+    collapse: ['collapse_0'],
+    shield: ['shieldm_0', 'shieldm_2']
+  };
+  const buf = {}; let loading = false, musicBuf = null, musicSrc = null;
+  function loadSamples() {
+    if (loading || !ctx) return; loading = true;
+    const get = name => fetch('zvuky/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)));
+    Object.entries(SAMPLES).forEach(([k, list]) => list.forEach(n => get(n).then(b => { (buf[k] = buf[k] || []).push(b); }).catch(() => {})));
+    get('hudba_bitva').then(b => { musicBuf = b; if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } startMusic(); }).catch(() => {});
+  }
+  function sample(k, vol = 0.5, rate = 1) {
+    const list = buf[k]; if (!ctx || !list || !list.length) return false;
+    const src = ctx.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)];
+    src.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+    const g = ctx.createGain(); g.gain.value = vol; src.connect(g); g.connect(sfxBus); src.start();
+    return true;
+  }
+  function unlock() { if (!ensure()) return; if (ctx.state === 'suspended') ctx.resume(); applySettings(); loadSamples(); }
   function applySettings() {
     if (!ctx) return;
     sfxBus.gain.value = S.settings.sfx ? 0.55 : 0;
     musBus.gain.value = S.settings.music && !ducked ? 0.16 : 0;
-    if (S.settings.music && !musicTimer) startMusic();
+    if (S.settings.music && !musicTimer && !musicSrc) startMusic();
   }
   function duck(on) { ducked = on; if (ctx) { master.gain.value = on ? 0 : 0.9; } }
 
@@ -71,23 +96,44 @@ const Audio2 = (() => {
     rare: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.4, 'sine', 0.12, 0, i * 0.06)),
     wave: () => { tone(196, 0.35, 'sawtooth', 0.12); tone(294, 0.4, 'sawtooth', 0.1, 0, 0.12); },
     spin: () => tone(880, 0.03, 'square', 0.05),
-    error: () => tone(160, 0.15, 'square', 0.12)
+    error: () => tone(160, 0.15, 'square', 0.12),
+    melee: () => noise(0.08, 0.12, 1800),
+    block: () => tone(520, 0.08, 'square', 0.08)
   };
 
+  const REAL = {
+    shoot: () => sample('bow', 0.22),
+    hit: () => sample('arrow', 0.3),
+    melee: () => sample('clash', 0.4) && sample('flesh', 0.25),
+    die: () => sample('death', 0.32, 0.62),
+    wall: () => sample('siege', 0.45),
+    boss: () => sample('collapse', 0.7, 0.6),
+    block: () => sample('shield', 0.35)
+  };
   function play(name, arg) {
     if (!ctx || !S.settings.sfx) return;
     const now = performance.now();
-    const gap = name === 'shoot' || name === 'hit' ? 45 : name === 'die' || name === 'coin' ? 35 : 0;
+    const gap = name === 'shoot' ? 70 : name === 'hit' || name === 'melee' ? 60 : name === 'die' ? 90 : name === 'coin' ? 35 : 0;
     if (gap && lastPlay[name] && now - lastPlay[name] < gap) return;
     lastPlay[name] = now;
-    try { FX[name] && FX[name](arg); } catch (e) {}
+    try {
+      if (REAL[name] && REAL[name]()) { if (name === 'boss') FX.boss(); return; }
+      FX[name] && FX[name](arg);
+    } catch (e) {}
   }
 
   /* hudba – loutnové arpeggio nad bordunem v dórské stupnici */
   const SCALE = [0, 2, 3, 5, 7, 9, 10, 12];
   const PROG = [[0, 4, 7], [5, 9, 12], [3, 7, 10], [4, 7, 11]];
   function startMusic() {
-    if (!ctx || musicTimer) return;
+    if (!ctx) return;
+    if (musicBuf) {
+      if (musicSrc) return;
+      musicSrc = ctx.createBufferSource(); musicSrc.buffer = musicBuf; musicSrc.loop = true;
+      const g = ctx.createGain(); g.gain.value = 2.2; musicSrc.connect(g); g.connect(musBus); musicSrc.start();
+      return;
+    }
+    if (musicTimer) return;
     const base = 146.83; // D3
     musicTimer = setInterval(() => {
       if (!S.settings.music || ducked) return;

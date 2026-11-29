@@ -61,7 +61,7 @@ const Game = (() => {
       cds: ABILITIES.map(() => 0), uses: 0,
       kills: 0, bosses: 0, merges: 0, revived: false,
       speed: 1, paused: false, over: false, time: 0,
-      towerT: 0, maxTier: 0, earned: 0
+      towerT: 0, maxTier: 0, earned: 0, dying: [], flyCoins: [], flash: 0, confetti: null, won: false
     };
     B.wallMaxV = wallMax(); B.wall = B.wallMaxV;
     // start: 2 lučištníci za hradbou + 1 mečovník před ní
@@ -131,7 +131,7 @@ const Game = (() => {
           keep.tier++; keep.pop = 0.3; keep.cd = 0.2; refreshUnit(keep);
           n++;
           if (keep.tier + 1 > B.maxTier) B.maxTier = keep.tier + 1;
-          const pp = cellPos(kr, kc); fx('merge', pp.x, pp.y - 20);
+          const pp = cellPos(kr, kc); fx('merge', pp.x, pp.y - 20); fx('lvl', pp.x, pp.y - 60, keep.tier + 1); B.flash = 0.08;
         }
       }
     }
@@ -175,11 +175,13 @@ const Game = (() => {
     const base = (B.endless ? lvlHp(B.L) * endlessMul(B.wave) : lvlHp(B.L) * waveMul(B.wave));
     const hp = base * d.hp * (d.boss ? (B.endless ? 1 : (B.L <= 10 ? 0.55 + B.L * 0.045 : 1 + B.L * 0.004)) : 1);
     const tint = d.boss ? Art.shade(DEMONS.boss.col, B.world * 0.04) : null;
-    B.demons.push({
+    const elite = !d.boss && (B.L >= 4 || B.endless) && Math.random() < Math.min(0.14, 0.04 + B.wave * 0.01);
+    B.demons.push({ elite, eliteGem: elite && Math.random() < 0.35,
       type, d, hp, max: hp, x: W + 40 + rnd(0, 40), y: rnd(LANE_TOP + 20, LANE_BOT - 10),
       spd: d.spd * rnd(0.9, 1.1), atkT: 0, hit: 0, slow: 0, tint, wob: Math.random() * 6,
-      size: d.size * (d.boss ? 1.7 : 1.35), healT: 2
+      size: d.size * (d.boss ? 1.7 : elite ? 1.6 : 1.35), healT: 2
     });
+    if (elite) { const m = B.demons[B.demons.length - 1]; m.hp *= 3; m.max *= 3; }
     if (d.boss) { Audio2.play('boss'); shake = 10; }
   }
 
@@ -208,7 +210,9 @@ const Game = (() => {
         B.waveActive = false;
         if (!B.endless && B.wave >= WAVES) return victory();
         B.waveT = 2.4;
-        B.coins += Math.round((6 + B.L) * (1 + B.wave * 0.12));
+        const bonus = Math.round((6 + B.L) * (1 + B.wave * 0.12));
+        B.coins += bonus;
+        UI.banner(L('Vlna splněna! +', 'Wave cleared! +') + bonus + ' 🪙', false);
         UI.battleHud(B);
       }
     }
@@ -242,6 +246,7 @@ const Game = (() => {
         const isCrit = Math.random() < crit;
         hitDemon(tg, T.dmg * 2.1 * dmul * (isCrit ? 2.5 : 1), isCrit, 'slash');
         fx('slashfx', tg.x - 10, tg.y - tg.size * 0.5);
+        Audio2.play('melee');
         s.kick = 0.15;
         continue;
       }
@@ -273,7 +278,7 @@ const Game = (() => {
       const dx = s.tg.x - s.x, dy = (s.tg.y - s.tg.size * 0.35) - s.y, dd = Math.hypot(dx, dy);
       const mv = s.sp * dt;
       if (dd <= mv + 8) { hitDemon(s.tg, s.dmg, s.crit, s.kind); B.shots.splice(i, 1); }
-      else { s.x += dx / dd * mv; s.y += dy / dd * mv; s.a = Math.atan2(dy, dx); }
+      else { (s.tr = s.tr || []).push(s.x, s.y); if (s.tr.length > 10) s.tr.splice(0, 2); s.x += dx / dd * mv; s.y += dy / dd * mv; s.a = Math.atan2(dy, dx); }
     }
     // démoni
     const sm = slowMul();
@@ -296,7 +301,7 @@ const Game = (() => {
           m.atkT = m.d.boss ? 1.4 : 1.0;
           const dmg = m.d.dmg * (1 + B.L * 0.035) * (B.endless ? 1 + B.wave * 0.05 : 1) * (B.shield > 0 ? 0.3 : 1);
           blocker.hp -= dmg; blocker.hurt = 0.15; m.lunge = 0.15;
-          Audio2.play('hit');
+          Audio2.play('block');
           if (blocker.hp <= 0) { blocker.hp = 0; blocker.down = 6; fx('dust', bx0 - 30, m.y - 10); Audio2.play('wall'); }
         }
         if (m.lunge > 0) m.lunge -= dt;
@@ -322,6 +327,13 @@ const Game = (() => {
     }
     // efekty
     for (let i = B.fx.length - 1; i >= 0; i--) { const f = B.fx[i]; f.t += dt; if (f.t >= f.life) B.fx.splice(i, 1); }
+    for (const m of B.demons) if (m.kb > 0) { m.x += m.kb * dt * 14; m.kb = Math.max(0, m.kb - dt * 60); }
+    for (let i = B.dying.length - 1; i >= 0; i--) { const d = B.dying[i]; d.t += dt; if (d.t > 0.5) B.dying.splice(i, 1); }
+    for (let i = B.flyCoins.length - 1; i >= 0; i--) {
+      const c = B.flyCoins[i]; c.t += dt;
+      if (c.t > 0.55) { B.flyCoins.splice(i, 1); UI.coinBump(); }
+    }
+    if (B.flash > 0) B.flash -= dt;
     for (let i = B.nums.length - 1; i >= 0; i--) { const n = B.nums[i]; n.t += dt; n.y -= 40 * dt; if (n.t > 0.9) B.nums.splice(i, 1); }
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
     UI.battleTick(B);
@@ -336,7 +348,7 @@ const Game = (() => {
   function hitDemon(m, dmg, crit, kind) {
     if (m.hp <= 0) return;
     if (m.d.armor && kind !== 'holy' && kind !== 'fire' && kind !== 'orb') dmg *= (1 - m.d.armor * 0.5);
-    m.hp -= dmg; m.hit = 0.1;
+    m.hp -= dmg; m.hit = 0.1; if (!m.d.boss) m.kb = Math.min(14, (m.kb || 0) + (kind === 'slash' || kind === 'fire' ? 8 : 4));
     if (S.settings.quality !== 'low') B.nums.push({ x: m.x + rnd(-10, 10), y: m.y - m.size * 0.9, v: dmg, crit, t: 0 });
     if (kind === 'ice') m.slow = 1;
     fx(kind === 'fire' || kind === 'dragon' ? 'burst' : 'hit', m.x - 6, m.y - m.size * 0.4, kind);
@@ -345,10 +357,15 @@ const Game = (() => {
   }
   function killDemon(m) {
     const i = B.demons.indexOf(m); if (i >= 0) B.demons.splice(i, 1);
-    const g = Math.max(1, Math.round((3 + B.L * 0.35) * m.d.gold * (1 + B.wave * 0.06) * goldMul()));
+    const g = Math.max(1, Math.round((3 + B.L * 0.35) * m.d.gold * (m.elite ? 4 : 1) * (1 + B.wave * 0.06) * goldMul()));
+    if (m.eliteGem) { B.gemsFound = (B.gemsFound || 0) + 2; fx('gem', m.x, m.y - m.size * 1.2); }
     B.coins += g; B.kills++; B.earned += g;
     if (m.d.boss) { B.bosses++; shake = 12; fx('boom', m.x, m.y - m.size * 0.4); Portal.happy(); }
     fx('poof', m.x, m.y - m.size * 0.4, m.d.col);
+    B.dying.push({ type: m.type, tint: m.tint, x: m.x, y: m.y, size: m.size, fly: m.d.fly, elite: m.elite, t: 0 });
+    // mince letí do počítadla
+    const n = Math.min(6, 2 + Math.floor(g / 20));
+    for (let i = 0; i < n; i++) B.flyCoins.push({ x: m.x + rnd(-20, 20), y: m.y - m.size * 0.6 + rnd(-20, 10), t: -i * 0.04, sx: 0, sy: 0 });
     fx('coin', m.x, m.y - m.size, g);
     Audio2.play('die'); Audio2.play('coin');
     UI.battleHud(B);
@@ -356,7 +373,7 @@ const Game = (() => {
 
   function fx(kind, x, y, extra) {
     if (S.settings.quality === 'low' && (kind === 'hit' || kind === 'dust')) return;
-    const life = { hit: 0.25, burst: 0.4, poof: 0.5, coin: 0.8, dust: 0.4, spark: 0.3, boom: 0.8, merge: 0.6, heal: 0.6, slashfx: 0.25, rain: 1.0, fireball: 0.7, freeze: 0.8, shieldfx: 0.6 }[kind] || 0.5;
+    const life = { hit: 0.25, burst: 0.4, poof: 0.5, coin: 0.8, dust: 0.4, spark: 0.3, boom: 0.8, merge: 0.7, gem: 1.1, heal: 0.6, slashfx: 0.25, lvl: 0.9, rain: 1.0, fireball: 0.7, freeze: 0.8, shieldfx: 0.6 }[kind] || 0.5;
     const parts = [];
     const n = kind === 'merge' ? 18 : kind === 'boom' ? 26 : kind === 'poof' ? 10 : kind === 'rain' ? 0 : 6;
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(60, kind === 'boom' ? 380 : 220); parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: rnd(3, 7) }); }
@@ -428,7 +445,7 @@ const Game = (() => {
       B.merges++; stat('merges', 1);
       if (o.tier + 1 > B.maxTier) B.maxTier = o.tier + 1;
       stat('maxTier', o.tier + 1, true);
-      const pp = cellPos(r, c); fx('merge', pp.x, pp.y - 20);
+      const pp = cellPos(r, c); fx('merge', pp.x, pp.y - 20); fx('lvl', pp.x, pp.y - 60, o.tier + 1); B.flash = 0.08;
       Audio2.play('merge', o.tier); Audio2.vib(18);
       if (S.tutorial === 1) { S.tutorial = 2; save(); }
       if (o.tier >= 5 && o.tier + 1 > (B._shown || 0)) { B._shown = o.tier + 1; UI.toast('⚔️ ' + unitName(o.kind, o.tier) + '!'); }
@@ -446,7 +463,8 @@ const Game = (() => {
 
   /* ---------- konec bitvy ---------- */
   function victory() {
-    B.over = true; running = true;
+    B.over = true; running = true; B.won = true;
+    B.confetti = Array.from({ length: 140 }, () => ({ x: rnd(0, W), y: rnd(-H, 0), vy: rnd(120, 260), vx: rnd(-40, 40), r: rnd(0, 6.28), vr: rnd(-6, 6), c: pick(['#ffd23f', '#ff5a6e', '#5be06f', '#5aa0ff', '#c27bff', '#ffffff']) }));
     Portal.gameplayStop(); Audio2.play('win'); Portal.happy();
     const pct = B.wall / B.wallMaxV;
     const stars = pct >= 0.8 ? 3 : pct >= 0.45 ? 2 : 1;
@@ -458,7 +476,7 @@ const Game = (() => {
     stat('levelsWon', 1);
     stat('kills', B.kills); stat('bosses', B.bosses);
     const gold = Math.round((80 + L0 * 30) * (first ? 1.5 : 1) * (0.6 + stars * 0.2) * goldMul());
-    const gems = first ? 5 + Math.floor(L0 / 5) + (L0 % 10 === 0 ? 25 : 0) : (stars === 3 ? 2 : 0);
+    const gems = (first ? 5 + Math.floor(L0 / 5) + (L0 % 10 === 0 ? 25 : 0) : (stars === 3 ? 2 : 0)) + (B.gemsFound || 0);
     const bp = 220 + stars * 60;
     const chest = L0 % 10 === 0 && first ? 'gold' : first && L0 % 5 === 0 ? 'silver' : Math.random() < 0.18 ? 'wood' : null;
     save(true);
@@ -475,7 +493,7 @@ const Game = (() => {
       S.endlessBest = best; stat('bestEndless', wave, true); stat('endless', wave, true);
       if (B.tournament) { if (S.tour.week !== weekNum()) { S.tour.week = weekNum(); S.tour.best = 0; S.tour.claimed = []; } S.tour.best = Math.max(S.tour.best, wave); }
       const gold = Math.round((40 + wave * 45) * goldMul());
-      const gems = Math.floor(wave / 5) * 3;
+      const gems = Math.floor(wave / 5) * 3 + (B.gemsFound || 0);
       save(true);
       UI.result({ win: false, endless: true, tournament: B.tournament, wave, gold, gems, bp: 60 + wave * 12, kills: B.kills, canRevive: !B.revived });
       return;
@@ -571,7 +589,24 @@ const Game = (() => {
     B.demons.sort((a, b) => a.y - b.y);
     for (const m of B.demons) drawDemon(m, t);
     // střely
-    for (const s of B.shots) drawShot(s);
+    for (const s of B.shots) {
+      if (s.tr && s.tr.length >= 4 && S.settings.quality !== 'low') {
+        cx.save(); cx.lineCap = 'round';
+        for (let i = 0; i + 3 < s.tr.length; i += 2) { cx.globalAlpha = 0.12 + i * 0.05; cx.strokeStyle = PROJ_COL[s.kind] || '#fff'; cx.lineWidth = 2 + i * 0.5; cx.beginPath(); cx.moveTo(s.tr[i], s.tr[i + 1]); cx.lineTo(s.tr[i + 2], s.tr[i + 3]); cx.stroke(); }
+        cx.restore();
+      }
+      drawShot(s);
+    }
+    // umírající démoni: bílý záblesk, odhození, zmizení
+    for (const d of B.dying) {
+      const p = d.t / 0.5, size = d.size * 2.35, img = Art.demon(d.type, d.tint, 200);
+      cx.save(); cx.translate(d.x + p * 30, d.y - (d.fly ? 20 : 0) - Math.sin(p * Math.PI) * 26);
+      cx.rotate(p * 0.9); const sc = 1 + Math.sin(Math.min(1, p * 3) * Math.PI) * 0.18 - p * 0.5; cx.scale(sc, sc);
+      cx.globalAlpha = 1 - p;
+      cx.drawImage(img, -size / 2, -size * 0.92, size, size);
+      if (p < 0.35) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (0.35 - p) * 2.4; cx.drawImage(img, -size / 2, -size * 0.92, size, size); }
+      cx.restore();
+    }
     // efekty
     for (const f of B.fx) drawFx(f);
     // čísla poškození
@@ -583,6 +618,23 @@ const Game = (() => {
       cx.fillStyle = n.crit ? '#ffd23f' : '#ffffff'; cx.fillText(fmt(n.v), n.x, n.y);
     }
     cx.globalAlpha = 1;
+    // mince letící do počítadla (vpravo nahoře)
+    for (const c of B.flyCoins) {
+      if (c.t < 0) continue;
+      const p = Math.min(1, c.t / 0.55), e = p * p * (3 - 2 * p);
+      const tx = 1095, ty = 38;
+      const x = c.x + (tx - c.x) * e, y = c.y + (ty - c.y) * e - Math.sin(p * Math.PI) * 60;
+      cx.save(); cx.translate(x, y); cx.scale(1 - p * 0.3, 1 - p * 0.3);
+      Art.ell(cx, 0, 0, 9, 9); cx.fillStyle = Art.rad(cx, -3, -3, 1, 10, [[0, '#fff6c0'], [0.5, '#ffd23f'], [1, '#c98a22']]); cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#1f1320'; cx.stroke();
+      cx.fillStyle = '#c98a22'; Art.ell(cx, 0, 0, 4, 5); cx.fill();
+      cx.restore();
+    }
+    if (B.flash > 0) { cx.fillStyle = 'rgba(255,255,255,' + (B.flash * 3) + ')'; cx.fillRect(0, 0, W, H); }
+    // konfety po vítězství
+    if (B.confetti) {
+      const dtc = 1 / 60;
+      for (const q of B.confetti) { q.y += q.vy * dtc; q.x += q.vx * dtc; q.r += q.vr * dtc; if (q.y > H + 20) { q.y = -20; q.x = rnd(0, W); } cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.fillStyle = q.c; cx.fillRect(-5, -3, 10, 6); cx.restore(); }
+    }
     // mráz přes obrazovku
     if (B.freeze > 0) { cx.fillStyle = 'rgba(160,220,255,' + Math.min(0.22, B.freeze * 0.08) + ')'; cx.fillRect(FIELD_X, 0, W - FIELD_X, H); }
     // tažený voják
@@ -605,7 +657,7 @@ const Game = (() => {
     }
     const pop = s.pop < 1 ? 0.6 + 0.4 * easeBack(s.pop) : 1;
     const bob = Math.sin(t * 3 + s.bob) * 1.5;
-    const kick = s.kick > 0 ? -4 : 0;
+    const kick = s.kick > 0 ? (s.kind === 'melee' ? 10 * Math.sin(s.kick / 0.15 * Math.PI) : -4) : 0;
     // podstavec podle úrovně
     cx.save();
     cx.translate(p.x, p.y);
@@ -635,8 +687,13 @@ const Game = (() => {
     const img = Art.demon(m.type, m.tint, 200);
     cx.save();
     cx.translate(m.x + (m.lunge > 0 ? -8 : 0), m.y + (m.d.fly ? Math.sin(m.wob) * 6 - 20 : Math.abs(Math.sin(m.wob)) * -3));
+    if (m.elite) {
+      Art.glow(cx, 0, -size * 0.4, size * 0.62, '#b04bff', 0.45 + Math.sin(m.wob) * 0.1);
+      cx.fillStyle = 'rgba(176,75,255,.35)'; Art.ell(cx, 0, 0, size * 0.42, size * 0.12); cx.fill();
+    }
     if (B.freeze > 0) cx.filter = 'hue-rotate(180deg) saturate(0.6) brightness(1.2)';
     cx.drawImage(img, -size / 2, -size * 0.92, size, size);
+    if (m.elite) { cx.font = '15px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#1f1320'; cx.strokeText('ELITE', 0, -size * 1.02); cx.fillStyle = '#e0b0ff'; cx.fillText('ELITE', 0, -size * 1.02); }
     if (m.hit > 0) { cx.globalAlpha = 0.5; cx.globalCompositeOperation = 'lighter'; cx.drawImage(img, -size / 2, -size * 0.92, size, size); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
     cx.filter = 'none';
     // životy
@@ -670,8 +727,24 @@ const Game = (() => {
     const p = f.t / f.life;
     cx.save();
     switch (f.kind) {
+      case 'gem':
+        cx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1; cx.font = '26px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#1f1320';
+        cx.strokeText('💎 +2', f.x, f.y - p * 50); cx.fillStyle = '#d8b0ff'; cx.fillText('💎 +2', f.x, f.y - p * 50);
+        break;
+      case 'lvl': {
+        const s0 = p < 0.2 ? p / 0.2 * 1.3 : 1.3 - (p - 0.2) * 0.4;
+        cx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
+        cx.translate(f.x, f.y - p * 30); cx.scale(s0, s0);
+        cx.font = '30px Lilita One, system-ui, sans-serif'; cx.textAlign = 'center'; cx.lineJoin = 'round';
+        cx.lineWidth = 7; cx.strokeStyle = '#1f1320'; cx.strokeText(L('ÚR. ', 'LV ') + f.extra, 0, 0);
+        cx.fillStyle = Art.TIER_BASE[f.extra - 1] || '#fff'; cx.fillText(L('ÚR. ', 'LV ') + f.extra, 0, 0);
+        break; }
       case 'merge': {
         const cols = (MERGE_FX.find(m => m.id === S.fx.eq) || MERGE_FX[0]).c;
+        // sloup světla
+        cx.save(); cx.globalAlpha = (1 - p) * 0.55; cx.globalCompositeOperation = 'lighter';
+        cx.fillStyle = Art.lin(cx, 0, f.y - 140, 0, f.y + 20, [[0, 'rgba(255,255,255,0)'], [0.6, cols[1]], [1, cols[0]]]);
+        cx.fillRect(f.x - 22 * (1 - p * 0.6), f.y - 140, 44 * (1 - p * 0.6), 160); cx.restore();
         cx.globalAlpha = 1 - p;
         cx.strokeStyle = cols[0]; cx.lineWidth = 6 * (1 - p); Art.ell(cx, f.x, f.y, 20 + p * 60, 20 + p * 60); cx.stroke();
         f.parts.forEach((q, i) => { cx.fillStyle = cols[i % 2]; Art.ell(cx, f.x + q.vx * p * 0.5, f.y + q.vy * p * 0.5 + p * p * 60, q.r * (1 - p), q.r * (1 - p)); cx.fill(); });

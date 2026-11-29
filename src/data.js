@@ -22,7 +22,7 @@ const TIERS = [
 /* Dvě větve vojáků: mečovníci (krátký dosah, stojí před hradbou a zastaví démony)
    a střelci (dlouhý dosah, za hradbou). Síla podle úrovně je v TIERS. */
 const MELEE = [
-  { en: 'Militia', cs: 'Domobranec', w: 0 }, { en: 'Swordsman', cs: 'Mečovník', w: 3 }, { en: 'Knight', cs: 'Rytíř', w: 3 },
+  { en: 'Peasant', cs: 'Rolník', w: 0 }, { en: 'Swordsman', cs: 'Mečovník', w: 3 }, { en: 'Knight', cs: 'Rytíř', w: 3 },
   { en: 'Champion', cs: 'Šampion', w: 5 }, { en: 'Paladin', cs: 'Paladin', w: 5 }, { en: 'Templar', cs: 'Templář', w: 7 },
   { en: 'Warlord', cs: 'Vojevůdce', w: 7 }, { en: 'Crusader', cs: 'Křižák', w: 7 }, { en: 'Frost Knight', cs: 'Mrazivý rytíř', w: 8 },
   { en: 'Flame Knight', cs: 'Ohnivý rytíř', w: 9 }, { en: 'Storm Knight', cs: 'Bouřný rytíř', w: 9 }, { en: 'Dragon Knight', cs: 'Dračí rytíř', w: 11 }
