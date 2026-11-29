@@ -1,4 +1,4 @@
-# Android aplikace dalších her BrosWars (Castle Dimension, Castle Stack, Kartlot).
+# Android aplikace dalších her BrosWars (Castle Dimension, Castle Stack, Kartlot, Castle Merge).
 # Hry jsou ve složce apps/<hra>/www. Výsledné .aab (pro Google Play) a .apk jsou v Releases.
 name: Android – další hry
 
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [castledimension, castlestack, kartlot]
+        app: [castledimension, castlestack, kartlot, castlemerge]
     steps:
       - uses: actions/checkout@v4
 
