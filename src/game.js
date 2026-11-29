@@ -91,6 +91,40 @@ const Game = (() => {
     if (S.tutorial === 0 && countTier(0) >= 2) { S.tutorial = 1; save(); }
     UI.battleHud(B);
   }
+  /* spojí všechny stejné vojáky najednou (i řetězově: 1+1→2, 2+2→3 …) */
+  function canMerge() {
+    if (!B) return false;
+    const seen = {};
+    for (const row of B.board) for (const x of row) if (x && x.tier < TIERS.length - 1) { if (seen[x.tier]) return true; seen[x.tier] = 1; }
+    return false;
+  }
+  function mergeAll() {
+    if (!B || B.over || B.paused) return;
+    let n = 0, guard = 0;
+    while (canMerge() && guard++ < 60) {
+      for (let t = 0; t < TIERS.length - 1; t++) {
+        const cells = [];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = B.board[r][c]; if (x && x.tier === t) cells.push([r, c]); }
+        // nechá vojáky blíž hradbě, spojuje po dvojicích
+        cells.sort((a, b) => (b[1] - a[1]) || (a[0] - b[0]));
+        for (let i = 0; i + 1 < cells.length; i += 2) {
+          const [kr, kc] = cells[i], [fr, fc] = cells[i + 1];
+          const keep = B.board[kr][kc];
+          B.board[fr][fc] = null;
+          keep.tier++; keep.pop = 0.3; keep.cd = 0.2;
+          n++;
+          if (keep.tier + 1 > B.maxTier) B.maxTier = keep.tier + 1;
+          const pp = cellPos(kr, kc); fx('merge', pp.x, pp.y - 20);
+        }
+      }
+    }
+    if (!n) { Audio2.play('error'); UI.toast(L('Není co spojit', 'Nothing to merge')); return; }
+    B.merges += n; stat('merges', n);
+    stat('maxTier', B.maxTier, true);
+    Audio2.play('merge', B.maxTier); Audio2.vib(25);
+    if (S.tutorial === 1) { S.tutorial = 2; save(); }
+    UI.battleHud(B);
+  }
   function countTier(t) { let n = 0; for (const row of B.board) for (const s of row) if (s && s.tier === t) n++; return n; }
 
   /* ---------- vlny ---------- */
@@ -621,5 +655,5 @@ const Game = (() => {
     resize();
   }
 
-  return { init, start, stop, buy, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
+  return { init, start, stop, buy, mergeAll, canMerge, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
 })();

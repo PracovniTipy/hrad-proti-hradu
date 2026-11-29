@@ -494,12 +494,18 @@ const UI = (() => {
       </div>
       <div class="bt-bot">
         <button class="buy" id="bbuy"><i>➕</i><span>${L('Naverbovat', 'Recruit')}</span><b id="bcost">🪙 10</b></button>
+        <button class="merge" id="bmerge"><i>⚡</i><span>${L('Spojit vše', 'Merge all')}</span></button>
+        <button class="autom" id="bauto" aria-pressed="false"><i>🔁</i><span>Auto</span></button>
         <div class="abils">${ABILITIES.map((a, i) => `<button class="ab" data-ab="${i}"><i>${a.icon}</i><span>${N(a)}</span><em></em></button>`).join('')}</div>
       </div>
       <div id="banner" class="banner hide"></div>`;
     $('#bbuy').onclick = () => { Audio2.unlock(); Game.buy(); };
+    $('#bmerge').onclick = () => { Audio2.unlock(); Game.mergeAll(); };
+    $('#bauto').onclick = () => { S.autoMerge = !S.autoMerge; save(); syncAuto(); if (S.autoMerge) Game.mergeAll(); };
+    syncAuto();
+    setTimeout(() => { if (S.speed > 1 && Game.B) { Game.setSpeed(S.speed); $('#bspeed').textContent = '▶ ×' + S.speed; } }, 0);
     $('#bpause').onclick = () => pauseMenu();
-    $('#bspeed').onclick = () => { if (S.unlocked < 4 && !opts.endless) { toast(L('Zrychlení od úrovně 4', 'Speed-up unlocks at level 4')); return; } const sp = Game.B.speed === 1 ? 2 : 1; Game.setSpeed(sp); $('#bspeed').textContent = '▶ ×' + sp; };
+    $('#bspeed').onclick = () => { const sp = Game.B.speed === 1 ? 2 : Game.B.speed === 2 ? 3 : 1; S.speed = sp; save(); Game.setSpeed(sp); $('#bspeed').textContent = '▶ ×' + sp; };
     b.querySelectorAll('[data-ab]').forEach(x => x.onclick = () => Game.useAbility(+x.dataset.ab));
     Game.start(opts);
   }
@@ -514,7 +520,11 @@ const UI = (() => {
     set('wave', B.endless ? '♾️ ' + L('Vlna ', 'Wave ') + B.wave : L('Vlna ', 'Wave ') + Math.max(1, B.wave) + '/10');
     battleTick(B);
   }
+  function syncAuto() { const a = document.getElementById('bauto'); if (a) { a.classList.toggle('on', !!S.autoMerge); a.setAttribute('aria-pressed', !!S.autoMerge); } }
+  let autoT = 0;
   function battleTick(B) {
+    const mb = document.getElementById('bmerge'); if (mb) mb.classList.toggle('ready', Game.canMerge());
+    if (S.autoMerge && !B.over && !B.paused && performance.now() - autoT > 700 && Game.canMerge()) { autoT = performance.now(); Game.mergeAll(); }
     const hp = document.getElementById('hpbar');
     if (hp) { hp.style.width = (B.wall / B.wallMaxV * 100) + '%'; const t = fmt(Math.max(0, B.wall)) + ' / ' + fmt(B.wallMaxV); if (hudCache.hpt !== t) { hudCache.hpt = t; document.getElementById('hptxt').textContent = t; } }
     document.querySelectorAll('[data-ab]').forEach((x, i) => {

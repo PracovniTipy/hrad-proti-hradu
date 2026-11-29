@@ -296,6 +296,14 @@ small{font-family:system-ui,sans-serif;font-weight:700}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#11152b;color:#fff;font:28px var(--font)}
 #rotate{display:none}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:grid;position:fixed;inset:0;z-index:100;background:#11152b;place-items:center;text-align:center;font:24px var(--font);color:#fff;padding:20px}}
+
+.merge,.autom{position:relative;height:96px;border-radius:22px;border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;text-shadow:0 2px 0 var(--ink)}
+.merge{width:150px;background:linear-gradient(#5a6a9e,#3a4676)}
+.merge i,.autom i{font-style:normal;font-size:40px;line-height:1}
+.merge.ready{background:linear-gradient(#c27bff,#8a3be0);animation:glow 1.2s infinite}
+.autom{width:96px;background:linear-gradient(#5a6a9e,#3a4676)}
+.autom.on{background:linear-gradient(#5be06f,#2fae4a);box-shadow:0 7px 0 var(--ok2),0 7px 0 4px var(--ink)}
+.merge:active,.autom:active{transform:translateY(3px);box-shadow:none}
 </style>
 </head>
 <body>
@@ -572,7 +580,7 @@ function defaultSave() {
     noAds: false, starter: false, purchases: [],
     tour: { week: -1, best: 0, claimed: [] },
     endlessBest: 0,
-    tutorial: 0,
+    tutorial: 0, autoMerge: false,
     deal: { day: -1, item: null, bought: false }
   };
 }
@@ -1543,6 +1551,40 @@ const Game = (() => {
     if (S.tutorial === 0 && countTier(0) >= 2) { S.tutorial = 1; save(); }
     UI.battleHud(B);
   }
+  /* spojí všechny stejné vojáky najednou (i řetězově: 1+1→2, 2+2→3 …) */
+  function canMerge() {
+    if (!B) return false;
+    const seen = {};
+    for (const row of B.board) for (const x of row) if (x && x.tier < TIERS.length - 1) { if (seen[x.tier]) return true; seen[x.tier] = 1; }
+    return false;
+  }
+  function mergeAll() {
+    if (!B || B.over || B.paused) return;
+    let n = 0, guard = 0;
+    while (canMerge() && guard++ < 60) {
+      for (let t = 0; t < TIERS.length - 1; t++) {
+        const cells = [];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = B.board[r][c]; if (x && x.tier === t) cells.push([r, c]); }
+        // nechá vojáky blíž hradbě, spojuje po dvojicích
+        cells.sort((a, b) => (b[1] - a[1]) || (a[0] - b[0]));
+        for (let i = 0; i + 1 < cells.length; i += 2) {
+          const [kr, kc] = cells[i], [fr, fc] = cells[i + 1];
+          const keep = B.board[kr][kc];
+          B.board[fr][fc] = null;
+          keep.tier++; keep.pop = 0.3; keep.cd = 0.2;
+          n++;
+          if (keep.tier + 1 > B.maxTier) B.maxTier = keep.tier + 1;
+          const pp = cellPos(kr, kc); fx('merge', pp.x, pp.y - 20);
+        }
+      }
+    }
+    if (!n) { Audio2.play('error'); UI.toast(L('Není co spojit', 'Nothing to merge')); return; }
+    B.merges += n; stat('merges', n);
+    stat('maxTier', B.maxTier, true);
+    Audio2.play('merge', B.maxTier); Audio2.vib(25);
+    if (S.tutorial === 1) { S.tutorial = 2; save(); }
+    UI.battleHud(B);
+  }
   function countTier(t) { let n = 0; for (const row of B.board) for (const s of row) if (s && s.tier === t) n++; return n; }
 
   /* ---------- vlny ---------- */
@@ -2073,7 +2115,7 @@ const Game = (() => {
     resize();
   }
 
-  return { init, start, stop, buy, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
+  return { init, start, stop, buy, mergeAll, canMerge, useAbility, revive, pause, setSpeed, buyCost: () => (B ? buyCost() : 0), get B() { return B; }, resize, draw };
 })();
 
 /* ==========================================================================
@@ -2572,12 +2614,18 @@ const UI = (() => {
       </div>
       <div class="bt-bot">
         <button class="buy" id="bbuy"><i>➕</i><span>${L('Naverbovat', 'Recruit')}</span><b id="bcost">🪙 10</b></button>
+        <button class="merge" id="bmerge"><i>⚡</i><span>${L('Spojit vše', 'Merge all')}</span></button>
+        <button class="autom" id="bauto" aria-pressed="false"><i>🔁</i><span>Auto</span></button>
         <div class="abils">${ABILITIES.map((a, i) => `<button class="ab" data-ab="${i}"><i>${a.icon}</i><span>${N(a)}</span><em></em></button>`).join('')}</div>
       </div>
       <div id="banner" class="banner hide"></div>`;
     $('#bbuy').onclick = () => { Audio2.unlock(); Game.buy(); };
+    $('#bmerge').onclick = () => { Audio2.unlock(); Game.mergeAll(); };
+    $('#bauto').onclick = () => { S.autoMerge = !S.autoMerge; save(); syncAuto(); if (S.autoMerge) Game.mergeAll(); };
+    syncAuto();
+    setTimeout(() => { if (S.speed > 1 && Game.B) { Game.setSpeed(S.speed); $('#bspeed').textContent = '▶ ×' + S.speed; } }, 0);
     $('#bpause').onclick = () => pauseMenu();
-    $('#bspeed').onclick = () => { if (S.unlocked < 4 && !opts.endless) { toast(L('Zrychlení od úrovně 4', 'Speed-up unlocks at level 4')); return; } const sp = Game.B.speed === 1 ? 2 : 1; Game.setSpeed(sp); $('#bspeed').textContent = '▶ ×' + sp; };
+    $('#bspeed').onclick = () => { const sp = Game.B.speed === 1 ? 2 : Game.B.speed === 2 ? 3 : 1; S.speed = sp; save(); Game.setSpeed(sp); $('#bspeed').textContent = '▶ ×' + sp; };
     b.querySelectorAll('[data-ab]').forEach(x => x.onclick = () => Game.useAbility(+x.dataset.ab));
     Game.start(opts);
   }
@@ -2592,7 +2640,11 @@ const UI = (() => {
     set('wave', B.endless ? '♾️ ' + L('Vlna ', 'Wave ') + B.wave : L('Vlna ', 'Wave ') + Math.max(1, B.wave) + '/10');
     battleTick(B);
   }
+  function syncAuto() { const a = document.getElementById('bauto'); if (a) { a.classList.toggle('on', !!S.autoMerge); a.setAttribute('aria-pressed', !!S.autoMerge); } }
+  let autoT = 0;
   function battleTick(B) {
+    const mb = document.getElementById('bmerge'); if (mb) mb.classList.toggle('ready', Game.canMerge());
+    if (S.autoMerge && !B.over && !B.paused && performance.now() - autoT > 700 && Game.canMerge()) { autoT = performance.now(); Game.mergeAll(); }
     const hp = document.getElementById('hpbar');
     if (hp) { hp.style.width = (B.wall / B.wallMaxV * 100) + '%'; const t = fmt(Math.max(0, B.wall)) + ' / ' + fmt(B.wallMaxV); if (hudCache.hpt !== t) { hudCache.hpt = t; document.getElementById('hptxt').textContent = t; } }
     document.querySelectorAll('[data-ab]').forEach((x, i) => {

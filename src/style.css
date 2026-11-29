@@ -286,3 +286,11 @@ small{font-family:system-ui,sans-serif;font-weight:700}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#11152b;color:#fff;font:28px var(--font)}
 #rotate{display:none}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:grid;position:fixed;inset:0;z-index:100;background:#11152b;place-items:center;text-align:center;font:24px var(--font);color:#fff;padding:20px}}
+
+.merge,.autom{position:relative;height:96px;border-radius:22px;border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;text-shadow:0 2px 0 var(--ink)}
+.merge{width:150px;background:linear-gradient(#5a6a9e,#3a4676)}
+.merge i,.autom i{font-style:normal;font-size:40px;line-height:1}
+.merge.ready{background:linear-gradient(#c27bff,#8a3be0);animation:glow 1.2s infinite}
+.autom{width:96px;background:linear-gradient(#5a6a9e,#3a4676)}
+.autom.on{background:linear-gradient(#5be06f,#2fae4a);box-shadow:0 7px 0 var(--ok2),0 7px 0 4px var(--ink)}
+.merge:active,.autom:active{transform:translateY(3px);box-shadow:none}

@@ -56,7 +56,7 @@ function defaultSave() {
     noAds: false, starter: false, purchases: [],
     tour: { week: -1, best: 0, claimed: [] },
     endlessBest: 0,
-    tutorial: 0,
+    tutorial: 0, autoMerge: false,
     deal: { day: -1, item: null, bought: false }
   };
 }
