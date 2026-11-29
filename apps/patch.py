@@ -5,7 +5,7 @@ import os, re, sys, json, pathlib
 proj = pathlib.Path(sys.argv[1]); cfg = json.load(open(sys.argv[2]))
 root = proj / 'android'
 run = int(os.environ.get('BUILD_NUMBER', '1'))
-orient = 'sensorLandscape' if cfg['orient'] == 'landscape' else 'sensorPortrait'
+orient = {'landscape': 'sensorLandscape', 'portrait': 'sensorPortrait'}.get(cfg['orient'], 'fullSensor')
 bg = 'FF' + cfg['bg'].lstrip('#').upper()
 
 man = root / 'app/src/main/AndroidManifest.xml'
