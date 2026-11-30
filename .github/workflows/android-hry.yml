@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [castledimension, castlestack, kartlot, castlemerge, crownrush, castleblocks, castlebanners, berryburst]
+        app: [castledimension, castlestack, kartlot, castlemerge, crownrush, castleblocks, castlebanners, berryburst, bubblerescue]
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +48,7 @@ jobs:
                      "android": {"allowMixedContent": False, "adjustMarginsForEdgeToEdge": "disable"},
                      "plugins": {"SystemBars": {"insetsHandling": "disable"}}}, open('capacitor.config.json', 'w'))
           print('BG=' + c["bg"])
-          open(__import__('os').environ['GITHUB_ENV'], 'a').write('APP_BG=' + c["bg"] + '\nAPP_NAME=' + c["appName"].replace(' ', '') + '\n')
+          open(__import__('os').environ['GITHUB_ENV'], 'a').write('APP_BG=' + c["bg"] + '\nAPP_NAME=' + __import__('re').sub('[^A-Za-z0-9]', '', c["appName"]) + '\n')
           PY
           cp -r $GITHUB_WORKSPACE/$A/www $P/www
           cp -r $GITHUB_WORKSPACE/$A/assets $P/assets
