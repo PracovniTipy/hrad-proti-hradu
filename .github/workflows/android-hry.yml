@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [castledimension, castlestack, kartlot, castlemerge, crownrush, castleblocks, castlebanners, berryburst, bubblerescue]
+        app: [castledimension, castlestack, kartlot, castlemerge, crownrush, castleblocks, castlebanners, berryburst, bubblerescue, octoreef, idlecastle]
     steps:
       - uses: actions/checkout@v4
 
