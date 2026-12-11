@@ -2,5 +2,7 @@
  "appId": "cz.broswars.bubblerescue",
  "appName": "Berry Burst: Bubble Rescue",
  "orient": "landscape",
- "bg": "#ff9ec0"
+ "bg": "#ff9ec0",
+ "admobAppId": "ca-app-pub-8372177693491161~9185401359",
+ "admobRewardedId": "ca-app-pub-8372177693491161/1306911339"
 }

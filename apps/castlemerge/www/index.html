@@ -1031,6 +1031,7 @@ const Portal = (() => {
           pgRw = { ok: false, done: ok => resolve(done(ok)) }; bridge.advertisement.showRewarded('bonus'); return;
         }
         if (name === 'gamepix' && sdkReady) { GamePix.ads.rewarded().then(r => resolve(done(!!(r && r.success))), () => resolve(done(false))); return; }
+        if (name === 'android' && window.BWAdMob && BWAdMob.available()) { BWAdMob.rewarded().then(ok => resolve(done(ok))); return; }
         if (name !== 'web') { resolve(done(false)); return; }
       } catch (e) { /* spadne do testovací reklamy */ }
       // bez SDK: testovací reklama (jen vývoj / samostatný web)

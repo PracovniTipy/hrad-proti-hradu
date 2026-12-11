@@ -2,5 +2,8 @@
  "appId": "cz.broswars.idlecastleempire",
  "appName": "Idle Castle Empire",
  "orient": "any",
- "bg": "#0a1020"
+ "bg": "#0a1020",
+ "admobAppId": "ca-app-pub-8372177693491161~9231126672",
+ "admobRewardedId": "ca-app-pub-8372177693491161/2007242770",
+ "admobCgShim": true
 }

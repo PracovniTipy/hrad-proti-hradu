@@ -14,6 +14,10 @@ if 'screenOrientation' not in m:
     m = m.replace('<activity', f'<activity android:screenOrientation="{orient}"', 1)
 if 'android.hardware.screen.landscape' not in m:
     m = m.replace('<application', '<uses-feature android:name="android.hardware.screen.landscape" android:required="false"/>\n    <uses-feature android:name="android.hardware.screen.portrait" android:required="false"/>\n    <application', 1)
+if cfg.get('admobAppId') and 'gms.ads.APPLICATION_ID' not in m:
+    m = re.sub(r'(<application\b[^>]*>)', r'\1\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="' + cfg['admobAppId'] + '"/>', m, count=1)
+    if 'com.google.android.gms.permission.AD_ID' not in m:
+        m = m.replace('<application', '<uses-permission android:name="com.google.android.gms.permission.AD_ID"/>\n    <application', 1)
 man.write_text(m)
 
 act = next(root.glob('app/src/main/java/**/MainActivity.java'))

@@ -41,8 +41,10 @@ jobs:
           python3 - "$GITHUB_WORKSPACE/$A/app.json" <<'PY'
           import json, sys
           c = json.load(open(sys.argv[1]))
+          deps = {"@capacitor/core": "^8.0.0", "@capacitor/android": "^8.0.0"}
+          if c.get("admobAppId"): deps["@capacitor-community/admob"] = "~8.2.1"
           json.dump({"name": c["appId"].split('.')[-1], "version": "1.0.0", "private": True,
-                     "dependencies": {"@capacitor/core": "^8.0.0", "@capacitor/android": "^8.0.0"},
+                     "dependencies": deps,
                      "devDependencies": {"@capacitor/cli": "^8.0.0"}}, open('package.json', 'w'))
           json.dump({"appId": c["appId"], "appName": c["appName"], "webDir": "www", "backgroundColor": c["bg"],
                      "android": {"allowMixedContent": False, "adjustMarginsForEdgeToEdge": "disable"},
@@ -52,6 +54,19 @@ jobs:
           PY
           cp -r $GITHUB_WORKSPACE/$A/www $P/www
           cp -r $GITHUB_WORKSPACE/$A/assets $P/assets
+          python3 - "$GITHUB_WORKSPACE/$A/app.json" "$P/www" "$GITHUB_WORKSPACE/apps/_shared" <<'PY'
+          import json, sys, shutil, os
+          c = json.load(open(sys.argv[1])); www = sys.argv[2]; sh = sys.argv[3]
+          if c.get("admobAppId"):
+              json.dump({"app": c["admobAppId"], "rewarded": c["admobRewardedId"]}, open(os.path.join(www, "admob.json"), "w"))
+              tags = '<script src="admob.js"></script>'
+              shutil.copy(os.path.join(sh, "admob.js"), www)
+              if c.get("admobCgShim"):
+                  shutil.copy(os.path.join(sh, "admob-cg.js"), www); tags += '<script src="admob-cg.js"></script>'
+              ix = os.path.join(www, "index.html"); h = open(ix, encoding="utf-8").read()
+              i = h.find("<script"); h = h[:i] + tags + h[i:] if i >= 0 else h.replace("</head>", tags + "</head>", 1)
+              open(ix, "w", encoding="utf-8").write(h); print("AdMob:", c["admobAppId"])
+          PY
           npm install --no-audit --no-fund
           npx cap add android
           npx --yes @capacitor/assets@3 generate --android --assetPath assets --iconBackgroundColor "$APP_BG" --iconBackgroundColorDark "$APP_BG" --splashBackgroundColor "$APP_BG" --splashBackgroundColorDark "$APP_BG"
