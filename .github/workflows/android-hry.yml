@@ -43,6 +43,7 @@ jobs:
           c = json.load(open(sys.argv[1]))
           deps = {"@capacitor/core": "^8.0.0", "@capacitor/android": "^8.0.0"}
           if c.get("admobAppId"): deps["@capacitor-community/admob"] = "~8.2.1"
+          if c.get("iap"): deps["@capgo/native-purchases"] = "^8.9.6"
           json.dump({"name": c["appId"].split('.')[-1], "version": "1.0.0", "private": True,
                      "dependencies": deps,
                      "devDependencies": {"@capacitor/cli": "^8.0.0"}}, open('package.json', 'w'))

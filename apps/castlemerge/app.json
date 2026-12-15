@@ -4,5 +4,6 @@
  "orient": "landscape",
  "bg": "#2a0e12",
  "admobAppId": "ca-app-pub-8372177693491161~2923245339",
- "admobRewardedId": "ca-app-pub-8372177693491161/2665718327"
+ "admobRewardedId": "ca-app-pub-8372177693491161/2665718327",
+ "iap": true
 }

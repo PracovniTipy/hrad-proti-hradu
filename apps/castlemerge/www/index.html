@@ -706,18 +706,18 @@ function bpReward(lv, premium) {
 
 /* Obchod */
 const SHOP_GEMS = [
-  { id: 'gems_s',  gems: 120,  price: '0,99 €', bonus: 0 },
-  { id: 'gems_m',  gems: 650,  price: '4,99 €', bonus: 10 },
-  { id: 'gems_l',  gems: 1400, price: '9,99 €', bonus: 20 },
-  { id: 'gems_xl', gems: 3800, price: '24,99 €', bonus: 35 },
-  { id: 'gems_xxl',gems: 8500, price: '49,99 €', bonus: 50, best: true }
+  { id: 'gems_29',   gems: 150,   price: '29 Kč' },
+  { id: 'gems_89',   gems: 500,   price: '89 Kč',   bonus: 10 },
+  { id: 'gems_139',  gems: 850,   price: '139 Kč',  bonus: 20, hot: true },
+  { id: 'gems_600',  gems: 4000,  price: '600 Kč',  bonus: 35 },
+  { id: 'gems_1499', gems: 11000, price: '1 499 Kč', bonus: 50, best: true }
 ];
 const SHOP_GOLD = [
   { gold: 2000,  gems: 20 }, { gold: 11000, gems: 100 }, { gold: 60000, gems: 500 }
 ];
-const STARTER_PACK = { id: 'starter', price: '1,99 €', gems: 300, gold: 5000, chest: 'gold', hero: 'ragnar' };
-const PREMIUM_PASS = { id: 'bp_premium', price: '4,99 €' };
-const NO_ADS = { id: 'no_ads', price: '2,99 €' };
+const STARTER_PACK = { id: 'starter', price: '29 Kč', gems: 300, gold: 5000, chest: 'gold', hero: 'ragnar' };
+const PREMIUM_PASS = { id: 'bp_premium', price: '139 Kč' };
+const NO_ADS = { id: 'no_ads', price: '89 Kč' };
 
 /* ==========================================================================
    Stav hráče, ukládání (nikdy se nemaže), jazyk, pomocné funkce
@@ -1060,16 +1060,39 @@ const Portal = (() => {
 
   /* nákupy: Google Play Billing (Capacitor plugin), jinde vývojový režim */
   function iapAvailable() { return name === 'android' || dev; }
+  /* gemy jdou koupit opakovaně (spotřebují se), ostatní (starter, bez reklam, premium) jen jednou a obnoví se po přeinstalaci */
+  const IAP_ONCE = ['starter', 'no_ads', 'bp_premium'];
   async function purchase(productId) {
     try {
-      if (name === 'android' && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NativePurchases) {
-        const r = await Capacitor.Plugins.NativePurchases.purchaseProduct({ productIdentifier: productId, productType: productId === 'no_ads' ? 'inapp' : 'inapp' });
-        return !!(r && (r.transactionId || r.purchaseToken));
+      const P = name === 'android' && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NativePurchases;
+      if (P) {
+        const r = await P.purchaseProduct({ productIdentifier: productId, productType: 'inapp', quantity: 1 });
+        const ok = !!(r && (r.transactionId || r.purchaseToken));
+        if (ok && r.purchaseToken && !IAP_ONCE.includes(productId)) { try { await P.consumePurchase({ purchaseToken: r.purchaseToken }); } catch (e) {} }
+        return ok;
       }
     } catch (e) { return false; }
     if (dev) { await UI.fakeAd(L('Testovací nákup', 'Test purchase'), 900); return true; }
     return false;
   }
+
+  /* Android: obnovení jednorázových nákupů (bez reklam, premium, starter) a dokončení nedoručených gemů */
+  async function restoreAndroid() {
+    try {
+      const P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NativePurchases;
+      if (!P || !S) return;
+      const r = await P.getPurchases({ productType: 'inapp' });
+      let ch = false;
+      for (const p of (r && r.purchases) || []) {
+        const id = p.productIdentifier || p.productId;
+        if (id === 'no_ads' && !S.noAds) { S.noAds = true; ch = true; }
+        else if (id === 'bp_premium' && !S.bp.premium) { S.bp.premium = true; ch = true; }
+        else if (id === 'starter' && !S.starter) { S.starter = true; ch = true; }
+      }
+      if (ch) save(true);
+    } catch (e) {}
+  }
+  if (name === 'android') setTimeout(restoreAndroid, 4000);
 
   /* cloud: CrazyGames data modul (ukládá k účtu hráče); jinde jen lokálně */
   let pgSaveT = 0;
