@@ -10,3 +10,4 @@ desktop/hra/
 dist/
 cg/plochy/
 !apps/*/www/
+__pycache__/
