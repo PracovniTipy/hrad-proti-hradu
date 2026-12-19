@@ -909,6 +909,11 @@ x-i{display:contents}
 .regtitle .arrow{border-color:#8a1a4a}
 #coach .cbox{background:linear-gradient(#fffafc,#ffe0ec);color:#5a1a3a;border-color:#8a1a4a;box-shadow:0 6px 0 #8a1a4a,0 12px 30px rgba(60,0,30,.4)}
 .packimg{width:140px;height:140px;margin:-6px auto 0;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));transition:transform .2s}.packimg:hover{transform:scale(1.06) rotate(-2deg)}
+.lrw{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(255,215,90,.18);border:2px dashed #ffb84a;font-size:15px}.lrw span{background:#fff;color:#7a2448;border-radius:10px;padding:2px 8px;font-weight:900}
+.nextrw{margin:10px auto 0;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.85);color:#7a2448;box-shadow:0 3px 0 rgba(0,0,0,.2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:560px}.nextrw h4{margin:0;font-size:15px}.nr{display:flex;align-items:center;gap:6px;background:#ffe9f2;border-radius:10px;padding:3px 9px;font-size:14px}.nr i{font-style:normal;font-size:18px}.nr b{color:#d81b60}
+.nav button{position:relative}.nav em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#ff2d55;color:#fff;border:2px solid #5a1a3a;font-style:normal;font-size:13px;display:grid;place-items:center;font-family:system-ui;font-weight:900;animation:bdg 1.2s ease-in-out infinite}.nav em:empty{display:none}.sbtn em{animation:bdg 1.2s ease-in-out infinite}
+@keyframes bdg{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,45,85,.7)}50%{transform:scale(1.18);box-shadow:0 0 0 7px rgba(255,45,85,0)}}
+[data-act$="Claim"],[data-act="mine"],[data-act="dailyClaim"]{animation:clp 1.1s ease-in-out infinite}@keyframes clp{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.06);filter:brightness(1.2)}}
 </style>
 </head>
 <body>
@@ -4552,11 +4557,32 @@ const Game = (() => {
   async function bonusRound(g) {
     g.over = true; g.busy = true;
     if (!g.fast) { Audio2.play('win'); g.texts.push({ x: BOARD_CX, y: BOARD_CY, t: 0, txt: L('Bobulová bonanza!', 'Berry Bonanza!'), col: '#ffe27a', big: true }); g.bob = 1.2; await wait(g, 800); }
-    // zbylé střely jako ohňostroj
+    // zbylé střely jako ohňostroj: každá vyletí z praku, rozbije bublinu a vybuchne
+    const BCOL = ['#ff5a6e', '#ffd23f', '#5be06f', '#5aa0ff', '#c27bff', '#ff9a3a'];
     while (g.moves > 0) {
       g.moves--; g.score += 300;
-      if (!g.fast) { const x = X0 + 40 + Math.random() * (X1 - X0 - 80), y = 120 + Math.random() * 260; popFx(g, x, y, Math.floor(Math.random() * 6), 14); g.texts.push({ x, y, t: 0, txt: '+300', col: '#ffffff' }); Audio2.play('pop', 4 + (g.moves % 6)); UI.gameHud(g); await wait(g, 110); }
+      if (!g.fast) {
+        const cells = []; g.b.forEach((row, r) => row.forEach((q, c) => { if (q) cells.push([r, c]); }));
+        let x, y, hit = null;
+        if (cells.length) { const [r, c] = cells[Math.floor(Math.random() * cells.length)]; hit = [r, c]; x = cxOf(r, c); y = cyOf(g, r); }
+        else { x = X0 + 40 + Math.random() * (X1 - X0 - 80); y = 120 + Math.random() * 260; }
+        const col = BCOL[Math.floor(Math.random() * BCOL.length)];
+        g.fx.push({ kind: 'rocket', x0: SX, y0: SY - 20, x1: x, y1: y, t: 0, life: 0.32, col });
+        Audio2.play('shoot');
+        setTimeout(() => {
+          if (hit && g.b[hit[0]] && g.b[hit[0]][hit[1]]) { const q = g.b[hit[0]][hit[1]]; g.b[hit[0]][hit[1]] = null; g.fx.push({ kind: 'pop', q, x, y, t: 0, life: 0.25 }); }
+          g.fx.push({ kind: 'blast', x, y, t: 0, life: 0.6, rad: D * 2.4, c0: '#ffffff', c1: col });
+          g.fx.push({ kind: 'ring', x, y, t: 0, life: 0.5, col, big: true });
+          popFx(g, x, y, Math.floor(Math.random() * 6), 22);
+          for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; g.fx.push({ kind: 'spark', x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, t: 0, life: 0.55, col }); }
+          g.texts.push({ x, y: y - 10, t: 0, txt: '+300', col });
+          g.flash = Math.max(g.flash || 0, 0.05); shake = Math.max(shake, 3);
+          Audio2.play('pop', 4 + (g.moves % 6)); UI.gameHud(g);
+        }, 320);
+        await wait(g, 230);
+      }
     }
+    if (!g.fast) await wait(g, 450);
     // všechny bubliny spadnou
     let n = 0;
     g.b.forEach((row, r) => row.forEach((q, c) => { if (!q) return; n++; if (!g.fast) g.falling.push({ q, x: cxOf(r, c), y: cyOf(g, r), vx: (Math.random() - 0.5) * 220, vy: -200 - Math.random() * 200, rot: 0, vr: (Math.random() - 0.5) * 6 }); g.b[r][c] = null; }));
@@ -4698,7 +4724,7 @@ const Game = (() => {
       const f = g.falling[i]; f.vy += 1800 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
       if (f.y > H - 70 && f.vy > 0) { if (!f.b) { f.b = 1; popFx(g, f.x, H - 70, f.q.c, 6); g.texts.push({ x: f.x, y: H - 100, t: 0, txt: '+40', col: '#ffffff' }); g.falling.splice(i, 1); Audio2.play('pop', 2); } }
     }
-    for (let i = g.fx.length - 1; i >= 0; i--) { const f = g.fx[i]; f.t += dt; if (f.kind === 'part') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; } if (f.t > f.life) g.fx.splice(i, 1); }
+    for (let i = g.fx.length - 1; i >= 0; i--) { const f = g.fx[i]; f.t += dt; if (f.kind === 'part') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; } else if (f.kind === 'spark') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.94; f.vy = f.vy * 0.94 + 260 * dt; } if (f.t > f.life) g.fx.splice(i, 1); }
     for (let i = g.texts.length - 1; i >= 0; i--) { const s0 = g.texts[i]; s0.t += dt; if (s0.t > (s0.big ? 1.4 : 1)) g.texts.splice(i, 1); }
     if (g.confetti) { g.confetti.forEach(c => { c.y += c.vy * dt; c.x += c.vx * dt; c.r += c.vr * dt; if (c.life) { c.life -= dt; c.vy += 700 * dt; c.vx *= 1 - 1.5 * dt; } }); g.confetti = g.confetti.filter(c => !c.life || c.life > 0); }
     ['flash', 'recoil', 'bob', 'villain', 'swapAnim'].forEach(k0 => { if (g[k0] > 0) g[k0] = Math.max(0, g[k0] - dt); });
@@ -4843,6 +4869,8 @@ const Game = (() => {
       else if (f.kind === 'blast') { if (p < 0) continue; const R1 = f.rad * (0.35 + 0.65 * Math.sqrt(p)); cx.save(); cx.globalCompositeOperation = 'lighter'; const gr = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R1); gr.addColorStop(0, Sweet.rgba(f.c0, 1 - p)); gr.addColorStop(0.45, Sweet.rgba(f.c1, (1 - p) * 0.8)); gr.addColorStop(1, Sweet.rgba(f.c1, 0)); cx.fillStyle = gr; cx.beginPath(); cx.arc(f.x, f.y, R1, 0, Math.PI * 2); cx.fill(); cx.restore(); }
       else if (f.kind === 'zap') { if (p < 0) continue; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round'; const mx = (f.x0 + f.x1) / 2 + Math.sin(f.t * 40 + f.x1) * 16, my = (f.y0 + f.y1) / 2 + Math.cos(f.t * 37) * 10; [[9, Sweet.rgba(f.col, (1 - p) * 0.55)], [3, `rgba(255,255,255,${1 - p})`]].forEach(([lw, st]) => { cx.strokeStyle = st; cx.lineWidth = lw; cx.beginPath(); cx.moveTo(f.x0, f.y0); cx.quadraticCurveTo(mx, my, f.x1, f.y1); cx.stroke(); }); cx.restore(); }
       else if (f.kind === 'beam2') { const a0 = 1 - p; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round'; [[D * 1.1 * (1 - p * 0.5), Sweet.rgba(f.c, a0 * 0.6)], [D * 0.35, `rgba(255,240,200,${a0})`]].forEach(([lw, st]) => { cx.strokeStyle = st; cx.lineWidth = lw; cx.lineJoin = 'round'; cx.beginPath(); f.pts.forEach(([px, py], k) => k ? cx.lineTo(px, py) : cx.moveTo(px, py)); cx.stroke(); }); cx.restore(); }
+      else if (f.kind === 'rocket') { const e = Math.min(1, p), x = f.x0 + (f.x1 - f.x0) * e, y = f.y0 + (f.y1 - f.y0) * e - Math.sin(e * Math.PI) * 60; const e2 = Math.max(0, e - 0.25), xb = f.x0 + (f.x1 - f.x0) * e2, yb = f.y0 + (f.y1 - f.y0) * e2 - Math.sin(e2 * Math.PI) * 60; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round'; [[14, Sweet.rgba(f.col, 0.35)], [6, Sweet.rgba(f.col, 0.9)], [2.5, '#ffffff']].forEach(([lw, st]) => { cx.strokeStyle = st; cx.lineWidth = lw; cx.beginPath(); cx.moveTo(xb, yb); cx.lineTo(x, y); cx.stroke(); }); const gr = cx.createRadialGradient(x, y, 0, x, y, 22); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, Sweet.rgba(f.col, 0.9)); gr.addColorStop(1, Sweet.rgba(f.col, 0)); cx.fillStyle = gr; cx.beginPath(); cx.arc(x, y, 22, 0, 7); cx.fill(); cx.restore(); }
+      else if (f.kind === 'spark') { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = Math.max(0, 1 - p); cx.strokeStyle = f.col; cx.lineWidth = 4 * (1 - p) + 1; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(f.x, f.y); cx.lineTo(f.x - f.vx * 0.05, f.y - f.vy * 0.05); cx.stroke(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(f.x, f.y, 2.2, 0, 7); cx.fill(); cx.restore(); }
       else if (f.kind === 'ring') { if (p < 0) continue; const R0 = (f.big ? 130 : 40) * p + 10; cx.strokeStyle = Sweet.rgba(f.col, 1 - p); cx.lineWidth = (f.big ? 12 : 5) * (1 - p) + 1; Sweet.ell(cx, f.x, f.y, R0, R0); cx.stroke(); }
       else if (f.kind === 'fly') { const tx = 150, ty = 300, e = p * p; const x = f.x + (tx - f.x) * e, y = f.y + (ty - f.y) * e - Math.sin(p * Math.PI) * 80; cx.globalAlpha = 1 - p * 0.3; cx.drawImage(Sweet.tile(S.tiles.eq, f.ci, 64), x - 18, y - 18, 36, 36); cx.globalAlpha = 1; }
     }
@@ -4864,11 +4892,16 @@ const Game = (() => {
   }
   function tutHand(g, t) {
     if (aim != null || g.shot) return;
-    const best = bestShot(g); if (!best) return;
-    const p = (t * 0.6) % 1, e = Math.min(1, p / 0.6);
-    const tx = SX + Math.cos(best.ang) * 220, ty = SY - Math.sin(best.ang) * 220;
+    // cíl se drží, dokud hráč nevystřelí – ruka neskáče sem a tam
+    const key = g.moves;
+    if (!g.tutB || g.tutK !== key) { g.tutB = bestShot(g); g.tutK = key; }
+    const best = g.tutB; if (!best) return;
+    const p = (t / 3.2) % 1;                      // jeden pohyb za 3,2 s
+    const e0 = Math.min(1, p / 0.55), e = e0 < 0.5 ? 2 * e0 * e0 : 1 - Math.pow(-2 * e0 + 2, 2) / 2;
+    const tx = SX + Math.cos(best.ang) * 200, ty = SY - Math.sin(best.ang) * 200;
     const x = SX + (tx - SX) * e, y = SY + (ty - SY) * e;
-    cx.drawImage(Icons.canvas('hand'), x - 14, y - 4, 64, 64);
+    const al = p < 0.08 ? p / 0.08 : p > 0.85 ? Math.max(0, (1 - p) / 0.15) : 1;
+    cx.save(); cx.globalAlpha = al; cx.drawImage(Icons.canvas('hand'), x - 14, y - 4, 64, 64); cx.restore();
   }
   function drawMenu(t) {
     cx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
@@ -5043,6 +5076,10 @@ const UI = (() => {
     const set = (id, n) => document.querySelectorAll('[data-badge="' + id + '"]').forEach(b => { b.textContent = n ? n : ''; b.style.display = n ? '' : 'none'; });
     set('daily', Daily.canClaim() ? 1 : 0); set('wheel', Wheel.freeReady() ? 1 : 0); set('quests', Quests.claimable());
     set('ach', Ach.count()); set('pass', BP.count()); set('tour', [0, 1, 2, 3].filter(i => Tour.can(i)).length);
+    const side = (Daily.canClaim() ? 1 : 0) + (Wheel.freeReady() ? 1 : 0) + Quests.claimable() + Ach.count() + BP.count() + [0, 1, 2, 3].filter(i => Tour.can(i)).length + (S.dch && !S.dch.done ? 1 : 0);
+    set('nav_home', side);
+    set('nav_shop', S.mine !== dayNum() ? 1 : 0);
+    set('nav_collection', 0);
   }
   function topbar() {
     const fr = FRAMES.find(f => f.id === S.frames.eq) || FRAMES[0];
@@ -5053,9 +5090,28 @@ const UI = (() => {
       <div class="cur"><span>💎</span><b id="gems">${fmt(S.gems)}</b><button class="plus" data-go="shop:gems">+</button></div>
       <button class="ib" data-go="settings" aria-label="settings">⚙️</button></div>`;
   }
+  /* co hráč dostane za výhru – aby věděl, na co hraje */
+  function lvRewards(L0) {
+    const first = L0 >= S.unlocked, out = [];
+    out.push('🪙 ' + fmt(Math.round((40 + Math.min(L0, 500) * 2) * (first ? 1.5 : 1) * 1.2)) + '+');
+    const lv = Levels.get(L0);
+    if (first && lv.hard) out.push('💎 10'); else if (first && L0 % 5 === 0) out.push('💎 3');
+    if (first && L0 % EP_LEVELS === 0) out.push('🎁 ' + N(CHESTS.gold), '❤️ +5');
+    else if (first && L0 % 5 === 0) out.push('❤️ +1');
+    out.push('⭐⭐⭐ = ❤️ +1');
+    return out;
+  }
+  function nextRewards() {
+    const L0 = Math.min(S.unlocked, MAX_LEVEL);
+    const nGem = Math.ceil(L0 / 5) * 5, nEp = Math.ceil(L0 / EP_LEVELS) * EP_LEVELS;
+    const it = [];
+    it.push(`<div class="nr"><i>💎</i><span>${L('Úroveň', 'Level')} ${nGem}</span><b>${nGem === L0 ? L('teď!', 'now!') : L('za', 'in') + ' ' + (nGem - L0)}</b></div>`);
+    it.push(`<div class="nr"><i>🎁</i><span>${N(CHESTS.gold)} · ${L('úroveň', 'level')} ${nEp}</span><b>${nEp === L0 ? L('teď!', 'now!') : L('za', 'in') + ' ' + (nEp - L0)}</b></div>`);
+    return `<div class="nextrw"><h4>🎯 ${L('Další odměny', 'Next rewards')}</h4>${it.join('')}</div>`;
+  }
   function nav(a) {
     const t = [['shop', '🛒', L('Obchod', 'Shop')], ['home', '🍓', L('Hrát', 'Play')], ['collection', '🎨', L('Kolekce', 'Collection')]];
-    return '<nav class="nav">' + t.map(([id, ic, n]) => `<button class="${a === id ? 'on' : ''}" data-go="${id}"><i>${ic}</i><span>${n}</span></button>`).join('') + '</nav>';
+    return '<nav class="nav">' + t.map(([id, ic, n]) => `<button class="${a === id ? 'on' : ''}" data-go="${id}"><i>${ic}</i><span>${n}</span><em data-badge="nav_${id}"></em></button>`).join('') + '</nav>';
   }
   function sideBtn(id, ic, n) { return `<button class="sbtn" data-go="${id}"><i>${ic}</i><span>${n}</span><em data-badge="${id}"></em></button>`; }
 
@@ -5089,6 +5145,7 @@ const UI = (() => {
             <button class="mode" data-go="map"><i>🗺️</i><b>${L('Mapa', 'Map')}</b><small>★ ${fmt(S.stats.stars)}</small></button>
             <button class="mode hot2" data-go="tour"><i>🏅</i><b>${L('Týdenní turnaj', 'Weekly')}</b><small>${L('Výher', 'Wins')}: ${S.tour.best}</small></button>
           </div>
+          ${nextRewards()}
         </div>
         <div class="side right">${sideBtn('pass', '🎖️', 'Pass')}${sideBtn('lives', '❤️', L('Životy', 'Lives'))}${sideBtn('lb', '📊', L('Rekordy', 'Records'))}${!S.starter ? `<button class="sbtn hot" data-go="starter"><i>🎁</i><span>${L('Start balíček', 'Starter')}</span></button>` : sideBtn('shop', '💎', L('Obchod', 'Shop'))}</div>
       </div>` + nav('home');
@@ -5181,7 +5238,7 @@ const UI = (() => {
           + SHOP_CHESTS.map((c, k) => stall((c.best ? 'best ' : '') + (c.n ? 'multi' : ''), `<div class="cstack">${Array.from({ length: c.n || 1 }, (_, q) => `<img src="${Art.chest(c.c, 160).toDataURL()}" style="--q:${q}" width="${c.n ? 78 : 104}" height="${c.n ? 78 : 104}" alt="">`).join('')}</div><h4>${c.n ? c.n + '× ' : ''}${N(CHESTS[c.c])}</h4><small>🪙 ${fmt(CHESTS[c.c].gold[0])}+ · 🧰×${CHESTS[c.c].boosters} · ${Math.round(CHESTS[c.c].skin * 100)} % ${L('skin', 'skin')}</small>${gemBtn('buyChest', k, c.gems)}`, c.save ? tag('-' + c.save + ' %', 'red') : c.best ? tag(L('NEJVZÁCNĚJŠÍ', 'RAREST'), 'purple') : c.hot ? tag(L('OBLÍBENÁ', 'POPULAR'), 'gold') : '')).join('') + `</div>`;
       }
       if (cur === 'gems') {
-        items += `<div class="srow">` + stall('free', `<div class="bigico">⛏️💎</div><h4>${L('Drahokamový důl', 'Gem mine')}</h4><small>${L('Každý den 5 gemů zdarma', '5 free gems every day')}</small><button class="btn ok big" ${S.mine !== dayNum() ? 'data-act="mine"' : 'disabled'}>${S.mine !== dayNum() ? L('Vytěžit', 'Mine') : '✔ ' + L('Zítra', 'Tomorrow')}</button>`, tag(L('ZDARMA', 'FREE'), 'green'))
+        items += `<div class="srow">` + stall('free', `<div class="bigico">⛏️💎</div><h4>${L('Drahokamový důl', 'Gem mine')}</h4><small>${L('Každý den 30 gemů zdarma', '30 free gems every day')}</small><button class="btn ok big" ${S.mine !== dayNum() ? 'data-act="mine"' : 'disabled'}>${S.mine !== dayNum() ? L('Vytěžit', 'Mine') : '✔ ' + L('Zítra', 'Tomorrow')}</button>`, tag(L('ZDARMA', 'FREE'), 'green'))
           + stall('free', `<div class="bigico">📺💎</div><h4>💎 15</h4><small>${L('Za krátké video', 'For a short video')}</small>${adBtn('adGems', 5 - S.adc.gems)}`, tag(L('ZDARMA', 'FREE'), 'green'))
           + SHOP_GEMS.map((p0, k) => stall(p0.best ? 'best' : '', `<img class="packimg" src="${PackArt.url(k, 220)}" width="140" height="140" alt=""><h4>💎 ${fmt(p0.gems)}</h4><small>${p0.bonus ? '+' + p0.bonus + ' % ' + L('navíc', 'bonus') : L('Malý měšec', 'Small pouch')}</small><button class="btn ok big" ${iap ? `data-act="iap" data-arg="${p0.id}"` : 'disabled'}>${iap ? p0.price : L('V aplikaci', 'In app')}</button>`, p0.best ? tag(L('NEJLEPŠÍ HODNOTA', 'BEST VALUE'), 'purple') : p0.hot ? tag(L('OBLÍBENÉ', 'POPULAR'), 'gold') : p0.bonus ? tag('+' + p0.bonus + ' %', 'green') : '')).join('') + `</div>`
           + (iap ? '' : `<p class="note">${L('Gemy za peníze jsou v aplikaci pro Android. Na webu je získáš zdarma v dole, za videa, v truhlách a v Battle Passu.', 'Gems for money are in the Android app. On the web, get them free from the mine, videos, chests and the Battle Pass.')}</p>`);
@@ -5276,6 +5333,7 @@ const UI = (() => {
       const pre = BOOSTERS.filter(b => b.pre);
       return `<h2>${L('Úroveň', 'Level')} ${fmt(lv.L)}${lv.hard ? ` <span class="hardtag">${L('TĚŽKÁ', 'HARD')}</span>` : ''}</h2>
         <div class="lgoal">${goal}</div>
+        <div class="lrw"><b>🎁 ${L('Za výhru dostaneš', 'Win to get')}:</b> ${lvRewards(lv.L).map(t => `<span>${t}</span>`).join('')}</div>
         <p class="note">👣 ${lv.moves} ${L('střel', 'shots')} · ⭐ ${fmt(lv.stars[0])} · ⭐⭐ ${fmt(lv.stars[1])} · ⭐⭐⭐ ${fmt(lv.stars[2])}${S.best[lv.L] ? ' · ' + L('Rekord', 'Best') + ' ' + fmt(S.best[lv.L]) : ''}</p>
         <div class="prebs">${pre.map(b => `<button class="preb ${PRE.has(b.id) ? 'on' : ''} ${S.boosters[b.id] ? '' : 'empty'}" data-act="preToggle" data-arg="${b.id}:${lv.L}"><i>${b.icon}</i><span>${N(b)}</span><em>${S.boosters[b.id] || '+'}</em></button>`).join('')}</div>
         <button class="btn big ok" data-act="startLevel" data-arg="${lv.L}">▶ ${L('Hrát', 'Play')} <small>❤️ ${Lives.count() === Infinity ? '∞' : Lives.count()}</small></button>`;
@@ -5401,7 +5459,7 @@ const UI = (() => {
     bundleBuy(id) { const b = BUNDLES.find(x => x.id === id); if (S.bundles.includes(id)) return; if (!spendGems(b.gems)) { noGems(); return; } S.bundles.push(id); const got = []; Object.entries(b.abil || {}).forEach(([a, n]) => { S.boosters[a] = (S.boosters[a] || 0) + n; const B = BOOSTERS.find(x => x.id === a); got.push({ icon: B.icon, txt: '+' + n + ' ' + N(B) }); }); got.push(...grant(b.rew)); checkCollections(); save(true); rewards(N(b), got, () => show('shop')); },
     adGems() { if (S.adc.gems >= 5) return; Portal.rewarded().then(ok => { if (ok) { S.adc.gems++; rewards('💎', grant({ gems: 15 }), () => show('shop')); } }); },
     adGold() { if (S.adc.gold >= 5) return; Portal.rewarded().then(ok => { if (ok) { S.adc.gold++; rewards('🪙', grant({ gold: 500 }), () => show('shop')); } }); },
-    mine() { if (S.mine === dayNum()) return; S.mine = dayNum(); Audio2.play('coin'); rewards('⛏️ ' + L('Drahokamový důl', 'Gem mine'), grant({ gems: 5 }), () => show('shop')); },
+    mine() { if (S.mine === dayNum()) return; S.mine = dayNum(); Audio2.play('coin'); rewards('⛏️ ' + L('Drahokamový důl', 'Gem mine'), grant({ gems: 30 }), () => show('shop')); },
     abilBuy(a) { const [id, n, cur] = a.split(':'); const b = BOOSTERS.find(x => x.id === id); const ok = cur === 'gold' ? spendGold(b.gems * 40) : spendGems(b.gems * 4); if (!ok) { if (cur === 'gold') { Audio2.play('error'); toast(L('Nedostatek mincí', 'Not enough coins')); } else noGems(); return; } S.boosters[id] = (S.boosters[id] || 0) + +n; save(); Audio2.play('buy'); toast(b.icon + ' +' + n + ' ' + N(b)); const k0 = $('#screen .mbody').scrollTop; show('shop'); $('#screen .mbody').scrollTop = k0; },
     abilAll() { if (!spendGems(620)) { noGems(); return; } BOOSTERS.forEach(b => S.boosters[b.id] = (S.boosters[b.id] || 0) + 5); save(); rewards(L('Mlsná krabice', 'Treat Box'), BOOSTERS.map(b => ({ icon: b.icon, txt: '+5 ' + N(b) })), () => show('shop')); },
     skinBuy(a) { const [kind, id] = a.split(':'); const o = Shop.skins().find(x => x.kind === kind && x.id === id); if (!o || S[kind].own.includes(id)) return; if (o.gems ? !spendGems(o.gems) : !spendGold(o.gold)) { if (o.gems) noGems(); else { Audio2.play('error'); toast(L('Nedostatek mincí', 'Not enough coins')); } return; } const it = COSM[kind].list.find(x => x.id === id); S[kind].own.push(id); S[kind].eq = id; checkCollections(); save(true); rewards(L('Nový skin!', 'New skin!'), [{ icon: COSM[kind].icon, txt: N(it), rar: it.rar }], () => show('shop')); },
@@ -5613,7 +5671,7 @@ const UI = (() => {
   // první spuštění → rovnou do první úrovně s ručičkou (žádný úvod)
   if (S.stats.games === 0 && S.unlocked === 1) UI.startGame({ mode: 'level', level: 1 });
   else { UI.show('home'); UI.welcomeChain(); }
-  setInterval(() => { if (UI.screen === 'home' && !document.getElementById('screen').classList.contains('hide')) UI.badges(); }, 5000);
+  setInterval(() => { if (!document.getElementById('screen').classList.contains('hide')) UI.badges(); }, 5000);
 })();
 
 </script>
