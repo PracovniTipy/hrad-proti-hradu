@@ -223,28 +223,64 @@ const PackArt = (() => {
   const cs = () => { try { return X().s.lang === 'cs'; } catch (e) { return true; } };
   const L = (a, b) => cs() ? a : b;
   const PACKS = [
-    { id: 'gems_29', price: '29 Kč', gems: 80, boost: 1, gold: 0, cs: 'Poutníkův měšec', en: "Pilgrim's Pouch", dcs: 'Sametový měšec se šňůrkou', den: 'A velvet pouch with a drawstring' },
-    { id: 'gems_89', price: '89 Kč', gems: 270, boost: 2, gold: 3, bonus: 10, cs: 'Kupecká brašna', en: "Merchant's Satchel", dcs: 'Kožená brašna z dálkové stezky', den: 'Leather satchel from the trade road' },
-    { id: 'gems_139', price: '139 Kč', gems: 460, boost: 4, gold: 6, bonus: 20, hot: true, cs: 'Kovaná truhla', en: 'Iron-bound Chest', dcs: 'Truhla z hradního sklepení', den: 'A chest from the castle vault' },
-    { id: 'gems_600', price: '600 Kč', gems: 2240, boost: 24, gold: 24, bonus: 35, skins: ['emperor'], cs: 'Královský poklad', en: 'Royal Treasure', dcs: 'Zlatá truhla s korunou', den: 'Golden chest with a crown' },
-    { id: 'gems_1499', price: '1 499 Kč', gems: 6200, boost: 72, gold: 72, bonus: 50, best: true, skins: ['dragonknight', 'phoenix', 'warlock'], cs: 'Dračí hora pokladů', en: "Dragon's Hoard", dcs: 'Celý poklad, který drak hlídal staletí', den: 'The hoard a dragon guarded for centuries' },
+    { id: 'gems_29', price: '29 Kč', kc: 29, gems: 80, boost: 1, gold: 0, cs: 'Poutníkův měšec', en: "Pilgrim's Pouch", dcs: 'Sametový měšec se šňůrkou', den: 'A velvet pouch with a drawstring', art: 0 },
+    { id: 'gems_59', price: '59 Kč', kc: 59, gems: 170, boost: 1, gold: 1, cs: 'Panošův váček', en: "Squire's Purse", dcs: 'Kožený váček s mosaznou přezkou', den: 'Leather purse with a brass buckle', art: 0 },
+    { id: 'gems_89', price: '89 Kč', kc: 89, gems: 270, boost: 2, gold: 3, cs: 'Kupecká brašna', en: "Merchant's Satchel", dcs: 'Kožená brašna z dálkové stezky', den: 'Leather satchel from the trade road', art: 1 },
+    { id: 'gems_139', price: '139 Kč', kc: 139, gems: 460, boost: 4, gold: 6, hot: true, cs: 'Kovaná truhla', en: 'Iron-bound Chest', dcs: 'Truhla z hradního sklepení', den: 'A chest from the castle vault', art: 2 },
+    { id: 'gems_199', price: '199 Kč', kc: 199, gems: 650, boost: 6, gold: 8, cs: 'Rytířská truhlice', en: "Knight's Coffer", dcs: 'Okovaná truhlice s erbem', den: 'An iron-bound coffer with a crest', art: 2 },
+    { id: 'gems_299', price: '299 Kč', kc: 299, gems: 1000, boost: 10, gold: 12, cs: 'Hraběcí pokladnice', en: "Earl's Strongbox", dcs: 'Těžká pokladnice s trojím zámkem', den: 'A heavy strongbox with three locks', art: 3 },
+    { id: 'gems_449', price: '449 Kč', kc: 449, gems: 1550, boost: 16, gold: 16, cs: 'Vévodův poklad', en: "Duke's Treasure", dcs: 'Zlato a drahokamy z vévodské síně', den: 'Gold and gems from the ducal hall', art: 3 },
+    { id: 'gems_600', price: '600 Kč', kc: 600, gems: 2240, boost: 24, gold: 24, skins: ['emperor'], cs: 'Královský poklad', en: 'Royal Treasure', dcs: 'Zlatá truhla s korunou', den: 'Golden chest with a crown', art: 3 },
+    { id: 'gems_899', price: '899 Kč', kc: 899, gems: 3250, boost: 36, gold: 36, cs: 'Císařská komnata', en: 'Imperial Vault', dcs: 'Komnata plná zlatých truhel', den: 'A chamber full of golden chests', art: 4 },
+    { id: 'gems_1199', price: '1 199 Kč', kc: 1199, gems: 4400, boost: 48, gold: 48, cs: 'Poklad tří korun', en: 'Treasure of Three Crowns', dcs: 'Bohatství tří království', den: 'The wealth of three kingdoms', art: 4 },
+    { id: 'gems_1499', price: '1 499 Kč', kc: 1499, gems: 6200, boost: 72, gold: 72, skins: ['dragonknight', 'phoenix', 'warlock'], cs: 'Dračí hora pokladů', en: "Dragon's Hoard", dcs: 'Celý poklad, který drak hlídal staletí', den: 'The hoard a dragon guarded for centuries', art: 4 },
+    { id: 'gems_1999', price: '1 999 Kč', kc: 1999, gems: 7800, boost: 96, gold: 96, best: true, cs: 'Poklad věků', en: 'Hoard of the Ages', dcs: 'Největší poklad celé říše', den: 'The greatest treasure of the realm', art: 4 }
   ];
-  const SKN = { emperor: ['Zlatý císař', 'Golden Emperor'], dragonknight: ['Dračí rytíř', 'Dragon Knight'], phoenix: ['Fénixova královna', 'Phoenix Queen'], warlock: ['Černokněžník Morgoth', 'Warlock Morgoth'] };
+  PACKS.forEach(p => { const b = Math.round((p.gems / p.kc / (80 / 29) - 1) * 100); if (b >= 5) p.bonus = b; });
+  const PERKS = [
+    { id: 'starter_49', once: true, price: '49 Kč', icon: '🎁', cs: 'Startovní balíček', en: 'Starter Pack', gems: 300, boost: 12, skins: ['deathknight'], dcs: 'Jen jednou – nejvýhodnější začátek', den: 'Once only – the best start' },
+    { id: 'boost_39', price: '39 Kč', icon: '⚡', cs: '2× příjem na 6 hodin', en: '2× income for 6 hours', gems: 0, boost: 6, dcs: 'Hrad vydělává dvojnásobek', den: 'Your castle earns double' },
+    { id: 'boost_99', price: '99 Kč', icon: '⚡', cs: '2× příjem na 24 hodin', en: '2× income for 24 hours', gems: 0, boost: 24, dcs: 'Celý den dvojnásobný příjem', den: 'A whole day of double income' },
+    { id: 'boost_199', price: '199 Kč', icon: '⚡', cs: '2× příjem na 3 dny', en: '2× income for 3 days', gems: 0, boost: 72, dcs: 'Tři dny dvojnásobný příjem', den: 'Three days of double income' },
+    { id: 'gold_49', price: '49 Kč', icon: '🪙', cs: 'Vůz zlaťáků', en: 'Cart of Gold', gems: 0, gold: 8, dcs: 'Zlato za 8 hodin práce hradu', den: '8 hours of castle income' },
+    { id: 'gold_99', price: '99 Kč', icon: '🪙', cs: 'Sud zlaťáků', en: 'Barrel of Gold', gems: 0, gold: 24, dcs: 'Zlato za celý den', den: 'A full day of income' },
+    { id: 'gold_249', price: '249 Kč', icon: '🪙', cs: 'Zlatá hora', en: 'Mountain of Gold', gems: 0, gold: 72, dcs: 'Zlato za tři dny', den: 'Three days of income' }
+  ];
+  const SKN = {
+    emperor: ['Zlatý císař', 'Golden Emperor'], dragonknight: ['Dračí rytíř', 'Dragon Knight'], phoenix: ['Fénixova královna', 'Phoenix Queen'], warlock: ['Černokněžník Morgoth', 'Warlock Morgoth'],
+    deathknight: ['Rytíř smrti', 'Death Knight'], emberlord: ['Pán žáru', 'Ember Lord'], archmage: ['Arcimág Zikmund', 'Archmage Zikmund'], nightblade: ['Noční čepel', 'Nightblade'], sunpriest: ['Kněžka slunce', 'Sun Priestess'],
+    stormrider: ['Jezdec bouře', 'Storm Rider'], boneking: ['Kostěný král', 'Bone King'], forestspirit: ['Duch lesa', 'Forest Spirit'], paladin2: ['Svatý paladin', 'Holy Paladin'], plaguedoc: ['Morový lékař', 'Plague Doctor'],
+    ghostcaptain: ['Přízračný kapitán', 'Ghost Captain'], crownthief: ['Zloděj korun', 'Crown Thief'], eternal: ['Věčný strážce', 'Eternal Warden'], lichqueen: ['Královna liček', 'Lich Queen'], titan: ['Kamenný titán', 'Stone Titan'],
+    celestial: ['Nebeský mág', 'Celestial Mage'], voidknight: ['Rytíř prázdnoty', 'Void Knight']
+  };
+  const LEG = ['deathknight', 'emberlord', 'archmage', 'nightblade', 'sunpriest', 'stormrider', 'boneking', 'forestspirit', 'paladin2', 'plaguedoc'];
+  const MYT = ['dragonknight', 'ghostcaptain', 'crownthief', 'eternal', 'lichqueen', 'titan', 'celestial', 'voidknight', 'phoenix', 'emperor'];
+  const HPRICE = { dragonknight: 99, ghostcaptain: 99, crownthief: 119, eternal: 119, lichqueen: 149, titan: 149, celestial: 169, voidknight: 169, phoenix: 199, emperor: 249 };
+  const HEROES = MYT.map(k => ({ id: 'hero_' + k, once: true, price: HPRICE[k] + ' Kč', icon: '👑', cs: SKN[k][0], en: SKN[k][1], gems: 0, skins: [k], myth: true, dcs: 'Mýtický hrdina navždy', den: 'Mythic hero forever' }))
+    .concat([
+      { id: 'heroes_legend', once: true, price: '299 Kč', icon: '🛡️', cs: 'Všech 10 legendárních hrdinů', en: 'All 10 legendary heroes', gems: 200, skins: LEG, dcs: LEG.map(k => SKN[k][0]).join(', '), den: LEG.map(k => SKN[k][1]).join(', ') },
+      { id: 'heroes_mythic', once: true, price: '999 Kč', icon: '✨', cs: 'Všech 10 mýtických hrdinů', en: 'All 10 mythic heroes', gems: 800, skins: MYT, dcs: MYT.map(k => SKN[k][0]).join(', '), den: MYT.map(k => SKN[k][1]).join(', ') },
+      { id: 'heroes_all', once: true, price: '1 499 Kč', icon: '🏆', cs: 'Celá síň hrdinů', en: 'The whole Hall of Heroes', gems: 3000, boost: 48, skins: LEG.concat(MYT, ['warlock']), dcs: 'Všech 21 vzácných hrdinů + 3 000 💎 + 2× příjem na 48 h', den: 'All 21 rare heroes + 3,000 💎 + 2× income for 48 h' }
+    ]);
+  const ALL = PACKS.concat(PERKS, HEROES);
   const fmt = n => Math.round(n).toLocaleString(cs() ? 'cs' : 'en');
   const goldFor = h => { const s = X().s; let inc = 0; try { inc = X().inc(); } catch (e) {} return Math.round(Math.max(inc * 3600 * h, 1500 * h * Math.pow(s.castle || 1, .7))); };
+  const owned = p => { const s = X().s; return p.once && ((s.iapOnce || []).includes(p.id)); };
 
-  function grant(p) {
+  function grant(p, quiet) {
     const x = X(), s = x.s;
-    s.gems += p.gems;
+    s.gems += p.gems || 0;
     if (p.boost) s.boostEnd = Math.max(Date.now(), s.boostEnd || 0) + p.boost * 3600e3;
     let g = 0; if (p.gold) { g = goldFor(p.gold); s.coins += g; }
     for (const k of p.skins || []) if (!s.ownSkins.includes(k)) s.ownSkins.push(k);
-    x.save(); x.snd('j_steel4');
+    if (p.once) { s.iapOnce = s.iapOnce || []; if (!s.iapOnce.includes(p.id)) s.iapOnce.push(p.id); }
+    x.save(); if (quiet) return; x.snd('j_steel4');
     burst();
-    x.toast('💎 +' + fmt(p.gems) + (g ? ' · 🪙 +' + fmt(g) : '') + (p.boost ? ' · 2× ' + p.boost + ' h' : '') + (p.skins ? ' · ' + L('nové postavy!', 'new heroes!') : ''));
+    x.toast((p.gems ? '💎 +' + fmt(p.gems) + ' ' : '') + (g ? '🪙 +' + fmt(g) + ' ' : '') + (p.boost ? '⚡ 2× ' + p.boost + ' h ' : '') + (p.skins ? '👑 ' + L('noví hrdinové!', 'new heroes!') : ''));
   }
 
   async function buy(p, btn) {
+    if (owned(p)) return;
     btn.disabled = true;
     try {
       const pl = P();
@@ -254,7 +290,7 @@ const PackArt = (() => {
         if (r && (r.transactionId || tok)) {
           const s = X().s; s.iapDone = s.iapDone || [];
           if (!tok || !s.iapDone.includes(tok)) { if (tok) s.iapDone.push(tok); grant(p); }
-          if (tok) { try { await pl.consumePurchase({ purchaseToken: tok }); } catch (e) {} }
+          if (tok && !p.once) { try { await pl.consumePurchase({ purchaseToken: tok }); } catch (e) {} }
         }
       } else if (DEV) grant(p);
     } catch (e) {}
@@ -267,11 +303,13 @@ const PackArt = (() => {
       const r = await pl.getPurchases({ productType: 'inapp' });
       const s = X().s; s.iapDone = s.iapDone || [];
       for (const q of (r && r.purchases) || []) {
-        const id = q.productIdentifier || q.productId, tok = q.purchaseToken, p = PACKS.find(z => z.id === id);
+        const id = q.productIdentifier || q.productId, tok = q.purchaseToken, p = ALL.find(z => z.id === id);
         if (!p || !tok) continue;
+        if (p.once) { if (!owned(p)) grant(p, true); s.iapDone.includes(tok) || s.iapDone.push(tok); continue; }
         if (!s.iapDone.includes(tok)) { s.iapDone.push(tok); grant(p); }
         try { await pl.consumePurchase({ purchaseToken: tok }); } catch (e) {}
       }
+      X().save();
     } catch (e) {}
   }
 
@@ -307,6 +345,9 @@ const PackArt = (() => {
 .ipc.t4 .rib{background:linear-gradient(180deg,#ffe066,#e08a10);color:#3a1a00}
 .ipc .btn{position:relative;z-index:2;justify-content:center;min-width:130px;font:400 20px 'Lilita One';padding:10px 18px}
 .ipc .bn{font:800 11px Nunito;color:#9d8fc4;margin-top:6px}
+.itabs{display:flex;gap:8px;justify-content:center;margin:0 0 12px;flex-wrap:wrap}.itabs button{font:400 17px 'Lilita One';color:#fff;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,211,77,.35);cursor:pointer}.itabs button.on{background:linear-gradient(180deg,#ffd34d,#d07a10);color:#3a1a00}
+.ipc.perk .pico{font-size:54px;line-height:1.1;margin-top:4px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}.ipc.myth{background:linear-gradient(180deg,rgba(255,61,138,.22),rgba(60,10,60,.2));box-shadow:inset 0 0 0 2.5px #ff5aa8,0 0 22px rgba(255,61,138,.3)}.ipc.big{grid-column:1/-1;background:radial-gradient(90% 120% at 15% 50%,rgba(255,200,60,.25),rgba(60,10,40,.2) 60%,rgba(20,8,30,.3));box-shadow:inset 0 0 0 3px #ffc83a}
+#bShop{background:linear-gradient(180deg,#ffd34d,#d07a10)!important;box-shadow:0 0 0 2.5px #fff2b0,0 4px 0 #6a3a00,0 0 18px rgba(255,200,60,.6)!important;font-size:30px;animation:gpl 1.8s ease-in-out infinite}
 .ishnote{margin:14px 4px 0;font:800 11px Nunito;color:#8c7fb4;text-align:center}
 .icfx{position:fixed;z-index:60;pointer-events:none;font-size:26px;animation:icf 1.3s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes icf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
@@ -319,20 +360,36 @@ const PackArt = (() => {
   m.querySelector('#ishX').onclick = () => m.classList.remove('on');
   m.addEventListener('pointerdown', e => { if (e.target === m) m.classList.remove('on'); });
 
+  let tab = 'gems';
   function render() {
     m.querySelector('#ishT').textContent = L('Královská pokladnice', 'Royal Treasury');
     const li = (ico, t, c = '') => `<li class="${c}">${ico}<span>${t}</span></li>`;
     const gi = '<i class="ico gem"></i>', ci = '<i class="ico coin"></i>';
-    m.querySelector('#ishB').innerHTML = `<p class="lead">${L('Podpoř hru a zrychli růst svého království.', 'Support the game and speed up your kingdom.')}</p><div class="ipk">` +
-      PACKS.map((p, k) => `<div class="ipc t${k}">${p.bonus ? `<span class="tag">+${p.bonus} %</span>` : ''}${p.hot ? `<span class="rib">${L('NEJOBLÍBENĚJŠÍ', 'POPULAR')}</span>` : ''}${p.best ? `<span class="rib">${L('NEJVÝHODNĚJŠÍ', 'BEST VALUE')}</span>` : ''}
-        <img src="${PackArt.url(k, 300)}" alt=""><div><h3>${L(p.cs, p.en)}</h3><div class="ds">${L(p.dcs, p.den)}</div><ul>
+    const tabs = [['gems', '💎', L('Drahokamy', 'Gems')], ['perks', '⚡', L('Výhody', 'Perks')], ['heroes', '👑', L('Hrdinové', 'Heroes')]];
+    let body = '';
+    if (tab === 'gems') body = '<div class="ipk">' + PACKS.map((p, k) => `<div class="ipc t${Math.min(3, p.art)}${p.best ? ' t4' : ''}">${p.bonus ? `<span class="tag">+${p.bonus} %</span>` : ''}${p.hot ? `<span class="rib">${L('NEJOBLÍBENĚJŠÍ', 'POPULAR')}</span>` : ''}${p.best ? `<span class="rib">${L('NEJVÝHODNĚJŠÍ', 'BEST VALUE')}</span>` : ''}
+        <img src="${PackArt.url(p.art, 300)}" alt=""><div><h3>${L(p.cs, p.en)}</h3><div class="ds">${L(p.dcs, p.den)}</div><ul>
         ${li(gi, fmt(p.gems) + ' ' + L('drahokamů', 'gems'))}
         ${p.boost ? li('⚡', L('2× příjem na ', '2× income for ') + p.boost + ' h') : ''}
         ${p.gold ? li(ci, fmt(goldFor(p.gold)) + ' ' + L('zlaťáků', 'gold')) : ''}
         ${(p.skins || []).map(s => li('👑', L(SKN[s][0], SKN[s][1]), 'sk')).join('')}
-        </ul><button class="btn gold" data-b="${k}">${p.price}</button>${p.bonus ? `<div class="bn">${L('o ' + p.bonus + ' % více drahokamů za korunu', p.bonus + '% more gems per crown')}</div>` : ''}</div></div>`).join('') +
-      `</div><p class="ishnote">${L('Platba probíhá přes Google Play. Drahokamy se připíšou ihned po zaplacení.', 'Payment is handled by Google Play. Gems are added right after payment.')}</p>`;
-    m.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(PACKS[+b.dataset.b], b));
+        </ul><button class="btn gold" data-b="${p.id}">${p.price}</button></div></div>`).join('') + '</div>';
+    else {
+      const list = tab === 'perks' ? PERKS : HEROES;
+      body = '<div class="ipk">' + list.map(p => {
+        const own = owned(p);
+        return `<div class="ipc perk${p.myth ? ' myth' : ''}${p.skins && p.skins.length > 1 ? ' big' : ''}"><div class="pico">${p.icon}</div><h3>${L(p.cs, p.en)}</h3><div class="ds">${L(p.dcs, p.den)}</div><ul>
+          ${p.gems ? li(gi, fmt(p.gems) + ' ' + L('drahokamů', 'gems')) : ''}
+          ${p.boost ? li('⚡', L('2× příjem na ', '2× income for ') + p.boost + ' h') : ''}
+          ${p.gold ? li(ci, fmt(goldFor(p.gold)) + ' ' + L('zlaťáků', 'gold')) : ''}
+          ${p.skins && p.skins.length === 1 && !p.myth ? li('👑', L(SKN[p.skins[0]][0], SKN[p.skins[0]][1]), 'sk') : ''}
+          </ul>${own ? `<button class="btn" disabled>✔ ${L('Vlastníš', 'Owned')}</button>` : `<button class="btn gold" data-b="${p.id}">${p.price}</button>`}</div>`;
+      }).join('') + '</div>';
+    }
+    m.querySelector('#ishB').innerHTML = `<div class="itabs">${tabs.map(([id, ic, n]) => `<button class="${tab === id ? 'on' : ''}" data-t="${id}">${ic} ${n}</button>`).join('')}</div>` + body +
+      `<p class="ishnote">${L('Platba probíhá přes Google Play. Odměny se připíšou ihned po zaplacení. Hrdiny najdeš v šatníku.', 'Payment is handled by Google Play. Rewards are added right after payment. Find heroes in the wardrobe.')}</p>`;
+    m.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(ALL.find(z => z.id === b.dataset.b), b));
+    m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); m.querySelector('.body').scrollTop = 0; });
   }
   function open() { if (!X()) return; render(); m.classList.add('on'); try { X().snd('open'); } catch (e) {} }
   function burst() {
@@ -350,6 +407,8 @@ const PackArt = (() => {
     const pl = document.createElement('span'); pl.className = 'gplus'; pl.textContent = '+'; g.appendChild(pl);
     g.addEventListener('pointerdown', e => { e.stopPropagation(); }, true);
     g.addEventListener('click', e => { e.stopPropagation(); open(); });
+    const sd = document.getElementById('side');
+    if (sd && !document.getElementById('bShop')) { const b = document.createElement('button'); b.className = 'mb'; b.id = 'bShop'; b.textContent = '🛒'; b.title = 'Shop'; b.addEventListener('click', e => { e.stopPropagation(); open(); }); sd.insertBefore(b, sd.firstChild); }
     setTimeout(restore, 3000);
   }
   window.ICShop = { open };
