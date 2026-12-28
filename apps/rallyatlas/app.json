@@ -1,0 +1,9 @@
+{
+ "appId": "cz.broswars.rallyatlas",
+ "appName": "Rally Atlas",
+ "orient": "landscape",
+ "bg": "#14181f",
+ "admobAppId": "ca-app-pub-3940256099942544~3347511713",
+ "admobRewardedId": "ca-app-pub-3940256099942544/5224354917",
+ "iap": true
+}
