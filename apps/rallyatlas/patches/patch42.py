@@ -27,7 +27,7 @@ r('let r=W.mode==="race"?Lt((t.sp-26)/42)*.62+(t.nosOn?.7:0):0;','let r=W.mode==
 r('for(let At of[o.start+4,o.fin])if(!n.moon)','t.dr&&z9DV(o,b,r,n);for(let At of t.dr?[]:[o.start+4,o.fin])if(!n.moon)')
 r('y=(At,wt)=>P.some(','y=(At,wt)=>t.dr&&(wt<0&&wt>-24||wt>0&&wt<15.5)||P.some(')
 r('for(let At=230;At<o.fin-60;At+=330+r()*200)P.push([At,r()<.5?-1:1]);','for(let At=230;At<o.fin-60;At+=330+r()*200)P.push([At,t.dr?1:r()<.5?-1:1]);')
-r('...(t.dr?[500,1e3,1500].map(','...(t.dr?({900:[300,600],1600:[400,800,1200]}[t.len]||[500,1e3,1500]).map(')
+r('...(t.dr?[500,1e3,1500].map(','...(t.dr?({900:[300,600],1400:[400,800,1200]}[t.len]||[500,1e3,1500]).map(')
 r('if(n.sea&&vt>30)continue;','if(n.sea&&vt>30||t.dr&&vt>-19&&vt<15.5)continue;')
 r('ao.intensity=i.night||i.glow?i.moon?120:210:0;','ao.intensity=i.night||i.glow?(i.moon?120:210)*(t>4?.3:1):0;')
 exec(open('/home/claude/rally/story42.py').read()) if __import__('os').path.exists('/home/claude/rally/story42.py') else None
