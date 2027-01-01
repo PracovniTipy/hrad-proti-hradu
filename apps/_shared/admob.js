@@ -26,15 +26,20 @@
     return loading;
   }
   function timeout(p, ms) { return Promise.race([p, new Promise(function (_, j) { setTimeout(function () { j(new Error('timeout')); }, ms); })]); }
-  function rewarded() {
+  function rewarded(o) {
+    o = o || {};
     if (!A()) return Promise.resolve(false);
-    return timeout(doInit(), 30000).then(function () { return timeout(load(), 15000); }).then(function () {
+    return timeout(doInit(), o.wait ? Math.max(o.wait, 20000) : 30000).then(function () { return timeout(load(), o.wait || 15000); }).then(function () {
       var a = A();
       return new Promise(function (resolve) {
         var got = false, over = false, hs = [];
         function fin() { if (over) return; over = true; clearTimeout(wd); hs.forEach(function (h) { try { h && h.remove && h.remove(); } catch (e) {} }); resolve(got); }
         function on(ev, fn) { try { var h = a.addListener(ev, fn); if (h && h.then) h.then(function (x) { if (over) { try { x.remove(); } catch (e) {} } else hs.push(x); }); else hs.push(h); } catch (e) {} }
-        on('onRewardedVideoAdReward', function () { got = true; });
+        function shown() { if (!o.onShow) return; var f = o.onShow; o.onShow = null; try { f(); } catch (e) {} }
+        on('onRewardedVideoAdShowed', shown);
+        // reklama se do 8 s vůbec neukázala → hra pokračuje
+        if (o.onShow) setTimeout(function () { if (o.onShow && !over && !document.hidden) fin(); }, 8000);
+        on('onRewardedVideoAdReward', function () { got = true; shown(); });
         on('onRewardedVideoAdDismissed', function () { setTimeout(fin, 700); });
         on('onRewardedVideoAdFailedToShow', function () { fin(); });
         var wd = setTimeout(fin, 180000);

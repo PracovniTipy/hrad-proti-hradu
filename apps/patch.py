@@ -77,6 +77,35 @@ public class MainActivity extends BridgeActivity {{
 }}
 ''')
 
+if cfg.get('edge'):
+    # hra sahá až za výřez displeje; šířku výřezu dostane přes window.BWInsets
+    j = act.read_text()
+    a = j.index('        ViewCompat.setOnApplyWindowInsetsListener'); z = j.index('        hideBars();', a)
+    j = j[:a] + '''        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams wl = getWindow().getAttributes();
+            wl.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(wl);
+        }
+        wv.addJavascriptInterface(new InsetsBridge(), "BWInsets");
+        ViewCompat.setOnApplyWindowInsetsListener(wv, (v, insets) -> {
+            Insets c = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+            float d = getResources().getDisplayMetrics().density;
+            String s = (c.left / d) + "," + (c.top / d) + "," + (c.right / d) + "," + (c.bottom / d);
+            if (!s.equals(cut)) { cut = s; wv.post(() -> wv.evaluateJavascript("window.dispatchEvent(new Event('resize'))", null)); }
+            return WindowInsetsCompat.CONSUMED;
+        });
+''' + j[z:]
+    j = j.replace('    @Override\n    public void onCreate', '''    private static volatile String cut = "0,0,0,0";
+
+    public static class InsetsBridge {
+        @android.webkit.JavascriptInterface
+        public String get() { return cut; }
+    }
+
+    @Override
+    public void onCreate''', 1)
+    act.write_text(j)
+
 g = root / 'app/build.gradle'
 b = g.read_text()
 b = re.sub(r'versionCode \d+', f'versionCode {run}', b)
